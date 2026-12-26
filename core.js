@@ -1,16 +1,7 @@
 // Plain data only. Scene names select fixed illustrations, never executable content.
-export const scenes = ['door','beads','fold','dock','pocket','highlight','pair','group','path','match','map','change']
+import {scenes} from './visual.js'
+export {scenes}
 export const key = s => s.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
-export function day(when, n=0) {
-  const d=new Date(when)
-  d.setDate(d.getDate()+n)
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
-}
-export function schedule(card,remember,now) {
-  const gaps=[1,3,7,14,30]
-  const level=remember?Math.min(card.level+1,gaps.length-1):0
-  return {...card, level, lastReview:now.toISOString(), remembered:remember, due:day(now,gaps[level]), rev:card.rev+1}
-}
 export function clean(data,sentence) {
   const get=(obj,k,n)=>{
     const v=obj?.[k]
@@ -23,7 +14,11 @@ export function clean(data,sentence) {
   if(!Array.isArray(data.frames)||data.frames.length!==2) throw Error('前两格画面不完整，请重试。')
   card.frames=data.frames.map(fr=>{
     if(!scenes.includes(fr.scene)) throw Error('画面类型不支持，请重试。')
-    return {scene:fr.scene,a:get(fr,'a',12),b:get(fr,'b',12),caption:get(fr,'caption',150)}
+    const frame={scene:fr.scene,a:get(fr,'a',18),b:get(fr,'b',18),caption:get(fr,'caption',150)}
+    for(const key of ['forward','reverse','middle']){
+      if(typeof fr[key]==='string'&&fr[key].trim()&&fr[key].trim().length<=12)frame[key]=fr[key].trim()
+    }
+    return frame
   })
   // Optional for existing v1 records, required by the new question entry.
   if(typeof data.anchor==='string'&&data.anchor.trim()&&data.anchor.trim().length<=140&&sentence.includes(data.anchor.trim()))card.anchor=data.anchor.trim()
@@ -33,16 +28,16 @@ export function clean(data,sentence) {
 }
 export function readEntry(value){
   if(!value||typeof value!=='object')throw Error('请填写原句或问题。')
-  const {sentence,focus='',source='',context='',question=''}=value
-  if([sentence,focus,source,context,question].some(s=>typeof s!=='string')||!sentence.trim()||
+  const {sentence,mode='原句',focus='',source='',context='',question=''}=value
+  if(!['原句','概念','问题'].includes(mode)||[sentence,focus,source,context,question].some(s=>typeof s!=='string')||!sentence.trim()||
     sentence.length>2400||focus.length>140||source.length>250||context.length>60||question.length>300)
     throw Error('请检查原句、问题和来源的长度。')
   if(focus.trim()&&!sentence.trim().includes(focus.trim()))throw Error('请在原句里重新选词。')
-  return {sentence:sentence.trim(),focus:focus.trim()||undefined,source:source.trim(),context:context.trim(),question:question.trim(),reading:true}
+  return {mode,sentence:sentence.trim(),focus:focus.trim()||undefined,source:source.trim(),context:context.trim(),question:question.trim(),reading:true}
 }
 export function parse(text) {
   const [raw,source='',context='',...rest]=text.split(/\s*[|｜]\s*/).map(x=>x.trim())
-  if(!raw||raw.length>2400||source.length>250||context.length>60||rest.length) throw Error('格式为 /card 术语或原句 | 来源及位置 | 语境。原句限 2400 字。')
+  if(!raw||raw.length>2400||source.length>250||context.length>60||rest.length) throw Error('请输入术语或原句。原句限 2400 字。')
   const m=raw.match(/【([^【】]+)】/u)
   if(m&&m[1].length>140) throw Error('请只标出一个简短术语。')
   return {sentence:m?raw.replace(m[0],()=>m[1]):raw, focus:m?.[1],source,context}
@@ -63,7 +58,7 @@ export function record(old,data,input,now,id) {
   if(input.reading&&data)item.explanation={back:data.back,anchor:data.anchor,boundary:data.boundary,prerequisite:data.prerequisite}
   const previous=old?.history.find(h=>h.sentence===item.sentence&&h.focus===item.focus&&h.question===item.question)
   if(!item.explanation&&previous?.explanation)item.explanation=previous.explanation
-  const initial=old||{...data,id,context:input.context,created:at,level:0,rev:0,remembered:null,lastReview:null,due:day(now,1),history:[]}
+  const initial=old||{...data,id,context:input.context,created:at,rev:0,history:[]}
   const history=[item,...initial.history.filter(h=>h.sentence!==item.sentence||h.source!==item.source||h.focus!==item.focus||h.question!==item.question)]
   // Keep an existing explanation anchored to its original passage.
   return {...initial,rev:initial.rev+1,history,original:old?.original||item}

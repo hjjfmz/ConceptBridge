@@ -1,10 +1,10 @@
 {
   "name": "dsh-conceptbridge",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "displayName": "ConceptBridge",
-  "description": "用三格图读懂论文术语，收进本地概念本并按天复习。",
+  "description": "进入知桥，用图解读懂原句、概念和问题。讲解只在插件窗口显示。",
   "main": "./index.js",
   "icon": "./icon.svg",
   "exports": {
@@ -22,7 +22,9 @@
     "client.js",
     "cordis.patch.yml",
     "locale",
-    "icon.svg"
+    "icon.svg",
+    "remote.js",
+    "visual.js"
   ],
   "engines": {
     "node": ">=22.19.0",
@@ -50,7 +52,6 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.1",
-    "@deepseek-ai/dsh-commands": "0.3.0-rc.5",
     "@deepseek-ai/dsh-llm": "0.3.0-rc.5",
     "esbuild": "0.25.12",
     "playwright-core": "1.56.1",

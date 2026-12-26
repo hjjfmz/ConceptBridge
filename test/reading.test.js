@@ -31,7 +31,7 @@ test('one concept stores different answers for different readings and reuses exa
  assert.equal(next.reading.explanation.back,'证据')
  assert.equal(again.reading.explanation.back,'对象')
  assert.equal(db.list({query:'证据？'}).total,1)
- assert.equal(first.card.due,next.card.due)
+ assert.ok(!('due' in next.card))
 })
 test('different targets in the same sentence have independent cards',async t=>{
  const db=setup(t)

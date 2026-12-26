@@ -1,6 +1,6 @@
 import React,{useState,useRef} from 'react'
 import {Card} from './View.jsx'
-import {Entry,findTerms,demoLine,Fold,serialize} from './Entry.jsx'
+import {Entry,findTerms,demoLine,Fold} from './Entry.jsx'
 import {samples} from '../samples.js'
 import css from './style.css'
 import layout from './workspace.css'
@@ -8,13 +8,6 @@ const text={
  [demoLine]:['模型在抗原表面寻找可能被抗体识别的氨基酸单元。','predicts 表示给出预测。原句没有报告实验验证或准确率。'],
  '序列上相隔很远的残基，折叠后能挨在一起吗？':['有可能。沿链数，两个位置隔着很多单元。把链弯起来，两个位置就可能靠得很近。','即使靠近，也不能只据此判断它们属于同一个表位。'],
  '蛋白质折叠':['一条链的连接顺序不变，各个位置在空间中重新排列。','示意图只演示距离变化，不能预测真实蛋白质的形状。']
-}
-function Copy({input}){
- const [state,set]=useState('')
- const line=serialize(input)
- return <div className="pw-copy"><p>想针对整句或问题获得 AI 讲解？把指令粘贴到装有 0.2 版插件的 DSH 会话。</p>
- <button onClick={async()=>{try{await navigator.clipboard.writeText(line);set('ok')}catch{set('manual')}}}>{state==='ok'?'已复制，去 DSH 粘贴':'复制 DSH 提问指令'}</button>
- {state==='manual'&&<textarea aria-label="手动复制命令" readOnly value={line} onFocus={e=>e.target.select()}/>}</div>
 }
 function Challenge(){
  const [choice,set]=useState(null)
@@ -48,8 +41,8 @@ export function Workspace(){
  const known=d&&!d.question&&!d.context&&Object.hasOwn(text,d.sentence)?text[d.sentence]:null
  const showFold=item&&[0,1,2].some(i=>samples[i].id===item.card.id)
  return <div className="cb pw"><style>{css+layout}</style>
- <header className="pw-head"><div><svg width="31" height="33" viewBox="0 0 32 34" aria-hidden="true"><rect x="1" y="1" width="29" height="32" fill="#225adc" rx="7"/><path d="M7 1v32M11 20l6-8 8 8" stroke="#bbddff" strokeWidth="2.4" fill="none"/><circle cx="17" cy="12" r="3.5" fill="#ffffff"/></svg>ConceptBridge</div>
- <small>本地试读 · 10 个概念 · 未连接模型</small></header>
+ <header className="pw-head"><div><svg width="31" height="33" viewBox="0 0 32 34" aria-hidden="true"><rect x="1" y="1" width="29" height="32" fill="#246fa5" rx="7"/><path d="M7 1v32M11 20l6-8 8 8" stroke="#bbddff" strokeWidth="2.4" fill="none"/><circle cx="17" cy="12" r="3.5" fill="#ffffff"/></svg>ConceptBridge</div>
+ <small>本地试读 · {samples.length} 个概念 · 未连接模型</small></header>
  <section className="pw-ask"><Entry key={version} initial={d} offline submit={inspect} onEdit={()=>flag(true)}/></section>
  {entries.length>0&&<div className="pw-trail">本次读过{entries.map((e,i)=><button key={i} title={e.sentence} onClick={()=>inspect(e)}>{e.focus||e.sentence}</button>)}<button onClick={()=>{remember([]);save(null);tick(i=>i+1)}}>清空</button></div>}
  {!result?<Example set={inspect}/>:<div ref={pane} className="pw-reading">
@@ -59,15 +52,15 @@ export function Workspace(){
  {d.question&&<div>你的问题　{d.question}</div>}
  <small>{[d.source,d.context].filter(Boolean).join(' · ')}</small>
  {known&&<><div>{known[0]}</div><p className="pw-limit">{known[1]}</p></>}
- {!known&&<div>{item?'下面是匹配到的通用概念。离线版不推断这句话的含义。':'本地词库没有匹配到这个词。请把下面的指令交给 DSH，或从页底选择一个已有概念。'}</div>}
+ {!known&&<div>{item?'下面是匹配到的通用概念。离线版不推断这句话的含义。':'本地词库没有匹配到这个词。请在 DSH 点击「进入知桥」，或从页底选择一个已有概念。'}</div>}
  {item&&<div className="pw-picks">先看{result.matches.map(({card},i)=><button key={i} aria-pressed={i===active} onClick={()=>select(i)}>{card.zh}</button>)}</div>}
- {!known&&<Copy key={version} input={d}/>}
+
  </div>
  {item&&<div className="pw-result"><div><small>概念讲解 · 第三格使用自写例句</small><Card key={item.card.id+version} card={item.card} sample/></div>
  <aside>{showFold&&<Fold/>}{known&&d.sentence===demoLine&&<Challenge/>}
  <div className="pw-related"><b>顺便补一个词</b>{(showFold?[1,2,0]:[8,6,7,4]).filter(i=>samples[i]!==item.card).slice(0,2).map(i=><details key={i}><summary>{samples[i].zh}</summary>{samples[i].brief}</details>)}</div>
  </aside></div>}</div>}
  <div className="pw-list"><b>离线词库</b>{samples.map(c=><button key={c.id} onClick={()=>inspect({sentence:c.zh,question:'',focus:'',source:'',context:''})}>{c.zh}</button>)}</div>
- <small>试读内容只在本页保留，刷新即清空。完整 AI 讲解和长期复习请使用 DSH 插件。</small>
+ <small>试读内容只在本页保留，刷新即清空。完整 AI 讲解请使用 DSH 插件。</small>
  </div>
 }

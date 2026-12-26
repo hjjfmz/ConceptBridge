@@ -10,26 +10,28 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'})
 try{
  const page=await browser.newPage({viewport:{width:900,height:760}})
- page.setDefaultTimeout(2300)
+ page.setDefaultTimeout(10000)
  const errors=[],calls=[]
+ const popups=[]
+ page.on('popup',p=>popups.push(p))
  page.on('pageerror',e=>errors.push(e.message))
  const sentence='The model predicts epitope residues.'
  let fail=true,finish
  const pending=new Promise(resolve=>{finish=resolve})
- await page.exposeFunction('runCommand',async(id,line)=>{
+ await page.exposeFunction('runBridge',async(id,line)=>{
   calls.push(line)
-  if(fail)return {ok:true,value:{result:{kind:'error',text:'请重试'}}}
+  if(fail)return {ok:true,value:{error:'请重试'}}
   await pending
   const original={sentence,focus:'epitope',source:'',explanation:{back:'当前原句解读',boundary:'仅预测'}}
   const text=JSON.stringify({kind:'card',card:{...samples[0],original,history:[original]},reading:original})
-  return {ok:true,value:{result:{kind:'success',text}}}
+  return {ok:true,value:{data:JSON.parse(text)}}
  })
  const harness=buildSync({stdin:{contents:`
   import React from 'react'
   import {createRoot} from 'react-dom/client'
   const root=createRoot(document.querySelector('main'))
   window.__ModuleLoader__={load({factory}){
-    factory(()=>React).apply({remote:{commands:{execute:window.runCommand}},slots:{
+    factory(()=>React).apply({inject(keys,fn){fn(this)},remote:{$mount:async x=>{if(x.descriptors[0].namespace!=='conceptBridge')throw Error('missing RPC')},conceptBridge:{request:window.runBridge}},slots:{
       inject:(name,fn)=>fn(),
       register(opts,C){
         if(opts.name!=='conversation.input.right')return
@@ -42,12 +44,44 @@ try{
  await page.addScriptTag({content:harness.outputFiles[0].text})
  await page.addScriptTag({content:readFileSync(root+'client.js','utf8')})
  const launch=page.locator('.pe-launch'),dialog=page.locator('dialog[open]'),input=dialog.locator('textarea')
+ assert.equal(await launch.innerText(),'进入知桥')
  await launch.click()
+ const hints=new Set()
+ for(const name of ['原句','概念','问题']){
+   await dialog.getByRole('button',{name,exact:true}).click()
+   assert.equal(await input.inputValue(),'')
+   assert.ok(await dialog.locator('.pe-go').isDisabled())
+   hints.add(await input.getAttribute('placeholder'))
+ }
+ assert.equal(hints.size,3)
+ assert.doesNotMatch(await dialog.innerText(),/复习|排期|填入示例|讲明白/)
  await input.fill(sentence)
+ await dialog.getByRole('button',{name:'概念',exact:true}).click()
+ assert.equal(await input.inputValue(),sentence)
  await dialog.getByText('查看样卡',{exact:true}).click()
  await dialog.locator('.cb-gallery').waitFor()
  assert.equal(calls.length,0)
- await dialog.locator('.cb-nav .cb-primary').click()
+ const choose=dialog.locator('select')
+ for(const [i,sample] of samples.entries()){
+   await choose.selectOption(String(i))
+   assert.doesNotMatch(await dialog.innerText(),/复习|先回忆/)
+   for(const f of sample.frames){
+     assert.equal(await dialog.locator('.cb-diagram').getAttribute('data-scene'),f.scene)
+     if(f.scene==='feedback'){
+       await dialog.locator('.cb-directions button').nth(1).click()
+       assert.equal(await dialog.locator('.cb-directions button').nth(1).getAttribute('aria-pressed'),'true')
+     }
+     if(await dialog.locator('.cb-scrub input').count()){
+       const svg=dialog.locator('.cb-diagram svg'),before=await svg.innerHTML()
+       await dialog.locator('.cb-scrub input').press('Home')
+       assert.notEqual(await svg.innerHTML(),before)
+     }
+     await dialog.locator('.cb-nav .cb-primary').click()
+   }
+   await dialog.locator('.cb-paper').waitFor()
+   assert.equal(await dialog.locator('.cb-answer').count(),0)
+ }
+ assert.equal(calls.length,0)
  await dialog.getByText('返回输入',{exact:true}).click()
  assert.equal(await input.inputValue(),sentence)
  await dialog.locator('.pe-go').click()
@@ -63,7 +97,8 @@ try{
  finish()
  await dialog.getByText('当前原句解读',{exact:true}).first().waitFor()
  assert.equal(calls.length,2)
- assert.equal(JSON.parse(calls[1].slice('/card @'.length)).sentence,sentence)
+ assert.equal(JSON.parse(calls[1]).input.sentence,sentence)
+ assert.equal(JSON.parse(calls[1]).input.mode,'概念')
  await page.keyboard.press('Escape')
  await dialog.waitFor({state:'hidden'})
  await launch.click()
@@ -77,5 +112,6 @@ try{
  await launch.click()
  assert.equal(await input.inputValue(),'')
  assert.deepEqual(errors,[])
+ assert.equal(popups.length,0)
  console.log('PASS: offline samples, draft, retry, direct result, reopen, narrow layout, session isolation')
 }finally{await browser.close()}

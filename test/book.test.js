@@ -4,7 +4,8 @@ import {mkdtempSync,rmSync,readdirSync,writeFileSync,readFileSync} from 'node:fs
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {notebook,generate} from '../index.js'
-import {day,parse,clean,schedule} from '../core.js'
+import {parse,clean} from '../core.js'
+import {visualFrame} from '../visual.js'
 import {samples} from '../samples.js'
 
 const first=samples[0], data=clean({...first,focus:first.original.focus},first.original.sentence)
@@ -16,8 +17,14 @@ function setup(t){
   return {dir,db:notebook(dir,clock),reopen:()=>notebook(dir,clock),tomorrow:()=>d=new Date(2027,0,1,10)}
 }
 test('all teaching cards fit the schema and use exact source spans',()=>{
-  assert.equal(samples.length,10)
-  for(const s of samples)clean({...s,focus:s.original.focus},s.original.sentence)
+  assert.equal(samples.length,12)
+  const illustrations=new Set()
+  for(const s of samples){
+    clean({...s,focus:s.original.focus},s.original.sentence)
+    const scene=visualFrame(s,0).scene
+    assert.ok(!illustrations.has(scene),s.zh)
+    illustrations.add(scene)
+  }
 })
 test('parser preserves source, selected word and context',()=>{
   assert.deepEqual(parse('My 【term】 here ｜ 文献一 p.2 | 计算'),{sentence:'My term here',focus:'term',source:'文献一 p.2',context:'计算'})
@@ -37,29 +44,23 @@ test('repeat across languages, preserve first passage, record sightings, separat
   assert.notEqual(alt.card.id,card.id)
   assert.equal(readdirSync(dir).length,2)
 })
-test('scheduling across new year and restart, stale writes, forgetting, deletion',async t=>{
-  const {db,tomorrow,reopen}=setup(t)
+test('no scheduling, v1 files remain readable, explicit deletion with matching revision only',async t=>{
+  const {db,dir,reopen}=setup(t)
   const {card}=await db.create(parse('epitope'),()=>data)
-  assert.equal(card.due,'2027-01-01')
-  const action={id:card.id,op:'rate',rev:card.rev,remember:false}
-  assert.throws(()=>db.action(action))
-  tomorrow()
-  assert.equal(reopen().list({dueOnly:true}).rows.length,1)
-  const updated=db.action(action)
-  assert.equal(updated.due,'2027-01-02')
-  assert.equal(reopen().action({op:'open',id:card.id}).remembered,false)
-  assert.throws(()=>db.action(action))
-  assert.throws(()=>db.action({...action,op:'remove',rev:updated.rev}))
-  db.action({...action,op:'remove',rev:updated.rev,confirm:card.id})
+  assert.equal(card.due,undefined)
+  const file=join(dir,card.id+'.json')
+  const legacy=JSON.stringify({...card,due:'2026-01-02',remembered:true,level:2})
+  writeFileSync(file,legacy)
+  const old=reopen()
+  assert.ok(!('due' in old.list().rows[0]))
+  assert.equal(old.action({op:'open',id:card.id}).id,card.id)
+  assert.throws(()=>old.action({op:'rate',rev:card.rev,id:card.id}))
+  assert.equal(readFileSync(file,'utf8'),legacy)
+  const action={id:card.id,op:'remove',rev:card.rev}
+  assert.throws(()=>old.action(action))
+  assert.throws(()=>old.action({...action,rev:0,confirm:card.id}))
+  old.action({...action,confirm:card.id})
   assert.equal(reopen().list().total,0)
-})
-test('one day first then 3, 7, 14 and 30. Forget resets',()=>{
-  let c={level:0,rev:0}
-  const now=new Date(2026,2,7,22)
-  for(const days of [3,7,14,30,30,1,3]){
-    c=schedule(c,days!==1,now)
-    assert.equal(c.due,day(now,days))
-  }
 })
 test('invalid ids, unknown scenes, fabricated quotes and wrong formats rejected',t=>{
   const {db}=setup(t)
