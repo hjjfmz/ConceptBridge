@@ -43,12 +43,12 @@ export function Card({card:c,review=false,replay=0,sample=false}){
   </article>
 }
 
-export function Gallery({standalone=false}){
+export function Gallery({standalone=false,embedded=false}){
   const [index,select]=useState(0),[recall,mode]=useState(false),[hidden,hide]=useState(false)
   const pick=i=>{select(i);hide(recall)}
   const c=samples[index]
   return <div className={'cb '+(standalone?'cb-demo':'cb-gallery')}><style>{css}</style>
-    <header className="cb-header"><div><b>ConceptBridge</b><small>教学样卡 · {index+1} / {samples.length}</small></div>
+    <header className="cb-header"><div>{!embedded&&<b>ConceptBridge</b>}<small>教学样卡 · {index+1} / {samples.length}</small></div>
       <button onClick={()=>{mode(!recall);hide(!recall)}}>{recall?'退出回忆':'试试先回忆'}</button></header>
     <div className="cb-layout">
       <aside>{samples.map((s,i)=><button key={s.id} aria-pressed={i===index} onClick={()=>pick(i)}>{s.zh}</button>)}</aside>
@@ -128,15 +128,15 @@ function Saved({value,request}){
     <Card card={value.reading?.explanation?{...value.card,original:value.reading,back:value.reading.explanation.back}:value.card}/>
     {['表位','蛋白质折叠','氨基酸残基'].includes(value.card.zh)&&<details><summary>拖动试试，沿链距离和空间距离一样吗？</summary><style>{entryStyle}</style><Fold/></details>}</>
 }
-export function Row({node,request}){
-  if(node.args?.trim().startsWith('~{'))return null
-  let v
-  if(node.outcome?.kind==='success')try{v=JSON.parse(node.outcome.text)}catch{}
+export function Row({node,request,value}){
+  if(node?.args?.trim().startsWith('~{'))return null
+  let v=value
+  if(node?.outcome?.kind==='success')try{v=JSON.parse(node.outcome.text)}catch{}
   if(v?.kind==='local')return null
-  if(v?.kind==='samples')return <Gallery/>
+  if(v?.kind==='samples')return <Gallery embedded={!!value}/>
   return <div className="cb"><style>{css}</style>
-    {!node.outcome?<div role="status">正在整理概念卡… <progress/></div>:
+    {!value&&!node?.outcome?<div role="status">正在整理概念卡… <progress/></div>:
     v?.kind==='book'?<Book page={v.page} request={request}/>:v?.kind==='card'?<Saved value={v} request={request}/>:
-    <p role="alert">{node.outcome.text||'卡片暂时无法显示。'}</p>}
+    <p role="alert">{node?.outcome?.text||'卡片暂时无法显示。'}</p>}
   </div>
 }

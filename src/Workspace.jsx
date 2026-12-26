@@ -48,7 +48,7 @@ export function Workspace(){
  const known=d&&!d.question&&!d.context&&Object.hasOwn(text,d.sentence)?text[d.sentence]:null
  const showFold=item&&[0,1,2].some(i=>samples[i].id===item.card.id)
  return <div className="cb pw"><style>{css+layout}</style>
- <header className="pw-head"><div><svg width="31" height="33" viewBox="0 0 32 34" aria-hidden="true"><rect x="1" y="1" width="29" height="32" fill="#09665d" rx="7"/><path d="M7 1v32M11 20l6-8 8 8" stroke="#b6e3dc" strokeWidth="2.4" fill="none"/><circle cx="17" cy="12" r="3.5" fill="#ffa751"/></svg>ConceptBridge</div>
+ <header className="pw-head"><div><svg width="31" height="33" viewBox="0 0 32 34" aria-hidden="true"><rect x="1" y="1" width="29" height="32" fill="#225adc" rx="7"/><path d="M7 1v32M11 20l6-8 8 8" stroke="#bbddff" strokeWidth="2.4" fill="none"/><circle cx="17" cy="12" r="3.5" fill="#ffffff"/></svg>ConceptBridge</div>
  <small>本地试读 · 10 个概念 · 未连接模型</small></header>
  <section className="pw-ask"><Entry key={version} initial={d} offline submit={inspect} onEdit={()=>flag(true)}/></section>
  {entries.length>0&&<div className="pw-trail">本次读过{entries.map((e,i)=><button key={i} title={e.sentence} onClick={()=>inspect(e)}>{e.focus||e.sentence}</button>)}<button onClick={()=>{remember([]);save(null);tick(i=>i+1)}}>清空</button></div>}

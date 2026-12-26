@@ -21,29 +21,61 @@ export function Entry({submit,initial={},offline=false,busy=false,onEdit=()=>{}}
   {more&&<div className="pe-extra"><label>具体想问什么？<input maxLength={300} value={question} onChange={e=>{ask(e.target.value);onEdit()}} placeholder="例如，这里的预测等于实验验证吗？"/></label>
   <label>来源与位置<input maxLength={250} value={source} onChange={e=>{cite(e.target.value);onEdit()}} placeholder="论文标题、页码或段落"/></label>
   <label>语境<input maxLength={60} value={context} onChange={e=>{label(e.target.value);onEdit()}} placeholder="例如，抗体识别"/></label></div>}
-  <div className="pe-foot"><div>试试{examples.map(([name,s])=><button key={name} disabled={busy} onClick={()=>{change(s);ask('');cite('');label('');field.current?.focus()}}>{name}</button>)}</div>
+  <div className="pe-foot"><div>填入示例{examples.map(([name,s])=><button key={name} disabled={busy} onClick={()=>{change(s);ask('');cite('');label('');field.current?.focus()}}>{name}</button>)}</div>
    <button type="button" className="pe-go" disabled={busy||!sentence.trim()} onClick={run}>{busy?'正在讲解…':offline?'拆开看':'讲明白'}</button></div>
  </div>
 }
 
-export function Launcher({execute}){
- const dialog=useRef(null),[busy,wait]=useState(false),[error,warn]=useState(''),[session,next]=useState(0)
- async function send(cmd){
-  if(busy)return
-  wait(true);warn('')
-  try{await execute(cmd);dialog.current?.close();next(i=>i+1)}
-  catch(e){warn(e.message)}
-  finally{wait(false)}
+export function Launcher({execute,request,Result}){
+ const dialog=useRef(null),sending=useRef(false)
+ const [busy,wait]=useState(''),[error,warn]=useState(''),[session,next]=useState(0),[value,show]=useState(null)
+ useEffect(()=>{if(dialog.current)dialog.current.scrollTop=0},[value])
+ const back=(clear=false)=>{
+   show(null);warn('')
+   if(clear)next(i=>i+1)
+   requestAnimationFrame(()=>dialog.current?.querySelector('textarea')?.focus())
  }
+ async function send(cmd){
+  if(sending.current)return
+  sending.current=true
+  wait(cmd.startsWith('/card @')?'正在生成讲解…':'正在读取概念本…');warn('')
+  try{
+    const result=await execute(cmd)
+    if(!['book','card'].includes(result?.kind))throw Error('没有收到卡片，请重试。')
+    show(result)
+  }catch(e){warn(e?.message||'暂时无法读取结果，请保留输入后重试。')}
+  finally{sending.current=false;wait('')}
+ }
+ const stop=e=>e.stopPropagation()
  return <>
-  <button type="button" className="pe-launch" title="讲明白 · 解释论文原句、术语或问题" onClick={()=>{dialog.current.showModal();dialog.current.querySelector('textarea')?.focus()}}>讲明白</button>
+  <button type="button" className="pe-launch" title="ConceptBridge · 讲解原句或术语" onClick={e=>{
+    e.stopPropagation()
+    if(!dialog.current.open)dialog.current.showModal()
+    if(!value)dialog.current.querySelector('textarea')?.focus()
+  }}>讲明白</button>
   <style>{style}</style>
-  <dialog className="pe-dialog" ref={dialog} aria-label="论文概念讲解" onKeyDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
-   <div className="pe-top"><b>ConceptBridge</b><button aria-label="关闭" onClick={()=>dialog.current.close()}>×</button></div>
-   <Entry key={session} busy={busy} submit={d=>send(serialize(d))}/>
-   {error&&<p role="alert">{error}</p>}
-   <small>新讲解会将原句、问题和语境交给当前模型。来源保留在本机与会话记录中。提交后在对话中查看结果。</small>
-   <div className="pe-links">{['示例','概念本','复习'].map((name,i)=><button type="button" key={name} disabled={busy} onClick={()=>send('/card '+name)}>{['查看样卡','打开概念本','今天待复习'][i]}</button>)}</div>
+  <dialog className="pe-dialog" ref={dialog} data-result={value?.kind} aria-label="论文概念讲解"
+    onKeyDown={stop} onClick={stop} onMouseDown={stop} onPointerDown={stop}>
+   <div className="pe-top pe-bar">
+    <b>ConceptBridge <span>v{__CB_VERSION__}</span></b>
+    {value&&<button type="button" onClick={()=>back()}>返回输入</button>}
+    {value?.kind==='card'&&<button type="button" onClick={()=>back(true)}>新问题</button>}
+    <button type="button" className="pe-close" aria-label="关闭" onClick={()=>dialog.current.close()}>×</button>
+   </div>
+   <div hidden={!!value} className="pe-form">
+    <fieldset disabled={!!busy}>
+     <Entry key={session} busy={!!busy} submit={d=>send(serialize(d))} onEdit={()=>warn('')}/>
+    </fieldset>
+    {busy&&<div className="pe-progress" role="status"><progress/>{busy}</div>}
+    {error&&<p role="alert">{error}</p>}
+    <small>原句、问题和语境会发送给当前模型。讲解保存在本机，DSH 会记录本次提问。</small>
+    <div className="pe-links">
+     <button type="button" disabled={!!busy} onClick={()=>{warn('');show({kind:'samples'})}} title="离线查看 10 张样卡，无需模型">查看样卡</button>
+     <button type="button" disabled={!!busy} onClick={()=>send('/card 概念本')}>打开概念本</button>
+     <button type="button" disabled={!!busy} onClick={()=>send('/card 复习')}>今天待复习</button>
+    </div>
+   </div>
+   {value&&<div className="pe-output"><Result value={value} request={request}/></div>}
   </dialog>
  </>
 }
@@ -67,10 +99,10 @@ export function Fold(){
  return <div className="pe-fold"><div className="pe-top"><b>沿链很远，空间也远吗？</b><button onClick={()=>set(bend<50?100:0)}>{bend<50?'折起来':'拉直'}</button></div>
  <svg viewBox="0 0 358 178" role="img" aria-label="示意链两端标为 A 和 B，弯曲后直线距离缩短，沿链始终相隔十二段">
   <g transform={'translate('+(179-x/2)+' '+(78-Math.min(...pts.map(p=>p[1]))/2)+')'}>
-   <polyline points={pts.map(p=>p.join(',')).join(' ')} fill="none" stroke="#45716c" strokeWidth="4"/>
-   <path d={'M0 0L'+x+' '+y} stroke="#bd5627" strokeWidth="2.5" strokeDasharray="4 4"/>
-   {pts.map(([a,b],i)=><circle key={i} cx={a} cy={b} r={i%12?6.6:8} fill={i%12?'#b8e7dc':'#ffa756'} stroke={i%12?'#21695e':'#983d17'} strokeWidth="1.65"/>)}
-   <g textAnchor="middle" fontSize="13" fill="#743118" fontWeight="700"><text y="24">A</text><text x={x} y="24">B</text></g>
+   <polyline points={pts.map(p=>p.join(',')).join(' ')} fill="none" stroke="#244677" strokeWidth="4"/>
+   <path d={'M0 0L'+x+' '+y} stroke="#2b63ed" strokeWidth="2.5" strokeDasharray="4 4"/>
+   {pts.map(([a,b],i)=><circle key={i} cx={a} cy={b} r={i%12?6.6:8} fill={i%12?'#cde4ff':'#2b63ed'} stroke={i%12?'#1d4ebc':'#183b90'} strokeWidth="1.65"/>)}
+   <g textAnchor="middle" fontSize="13" fill="#183b90" fontWeight="700"><text y="24">A</text><text x={x} y="24">B</text></g>
   </g>
  </svg>
  <div className="pe-bend">拉直<input type="range" min="0" max="100" aria-label="弯曲程度" value={bend} onChange={e=>set(+e.target.value)}/>弯曲</div>

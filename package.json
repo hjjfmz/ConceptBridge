@@ -1,6 +1,6 @@
 {
   "name": "dsh-conceptbridge",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "displayName": "ConceptBridge",
@@ -45,13 +45,15 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test test/*.test.js",
-    "test:host": "node test/host.mjs"
+    "test:host": "node test/host.mjs",
+    "test:ui": "node test/launcher.mjs"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.1",
     "@deepseek-ai/dsh-commands": "0.3.0-rc.5",
     "@deepseek-ai/dsh-llm": "0.3.0-rc.5",
     "esbuild": "0.25.12",
+    "playwright-core": "1.56.1",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
