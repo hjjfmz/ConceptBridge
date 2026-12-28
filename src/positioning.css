@@ -1,5 +1,7 @@
-.cb-positioning{margin:0 0 19px;font:500 17px/1.75 "Microsoft YaHei UI","PingFang SC",sans-serif;color:#385a76;text-wrap:balance}
-.cb-positioning span{display:inline-block}
-.cb-positioning strong{font:inherit;color:#136da9;font-weight:700}
-@media(max-width:590px){.cb-positioning{font-size:15px;line-height:1.65;margin-bottom:14px}}
-@media(max-width:450px){.cb-positioning span{display:block}}
+.pe-about{position:relative;background:linear-gradient(#fff,#f7fbff 56%,#fff);color:#142f51;text-align:center;isolation:isolate;box-sizing:border-box;overflow:hidden}
+.pe-about .pe-story{position:relative;z-index:1;padding:25px 18px 0}
+.pe-about .pe-story h2{font:600 clamp(21px,4.6vw,29px)/1.45 "Songti SC","STSong","SimSun",serif;letter-spacing:.055em;padding:0;margin:0;text-wrap:balance}
+.pe-about .pe-story p{font:14px/1.95 "Microsoft YaHei UI",sans-serif;color:#57718b;letter-spacing:.035em;margin:14px 0 0}
+.pe-about svg.pe-landscape{display:block;width:100%;height:auto;margin:-20px 0 -4px}
+.pe-about small{display:block;font:12px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#617993;padding:0 0 18px}
+@media(max-width:480px){.pe-about svg.pe-landscape{margin-top:0}.pe-about .pe-story p{font-size:13px}.pe-about .pe-story{padding-top:18px}}

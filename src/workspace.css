@@ -6,3 +6,10 @@
 .cb-preview nav{display:flex;gap:clamp(12px,4vw,32px);border-bottom:1px solid #dfeaf3;margin-bottom:24px}
 .cb-preview nav button{font:inherit;font-size:clamp(14px,3vw,16px);cursor:pointer;color:#4f687e;background:none;border:0;border-bottom:3px solid transparent;padding:0 0 12px}
 .cb-preview nav button[aria-pressed=true]{color:#196ca6;border-color:#4295cc;font-weight:700}
+
+.cb-preview header b{display:flex;align-items:center;gap:8px}
+.cb-preview header svg{width:30px}
+.cb-preview header button{cursor:pointer;font:14px "Microsoft YaHei UI",sans-serif;color:#245d9d;background:transparent;border:none;padding:6px}
+.cb-preview header button:hover{text-decoration:underline}
+.cb-preview .pe-about{border-radius:20px;overflow:hidden;box-shadow:0 14px 48px #214e7410}
+.cb-preview .pe-about .pe-story{padding-top:50px}

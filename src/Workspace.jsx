@@ -2,7 +2,7 @@ import React,{useState} from 'react'
 import {sentenceResult} from '../core.js'
 import {Row,Gallery} from './View.jsx'
 import layout from './workspace.css'
-import {Positioning} from './Positioning.jsx'
+import {Positioning,Mark} from './Positioning.jsx'
 
 // Standalone preview only. The plugin always submits the reader's own text to DSH.
 const readings=[
@@ -20,14 +20,14 @@ const readings=[
   ]}
 ]
 export function Workspace(){
- const [at,select]=useState(0)
+ const [at,select]=useState(0),[about,show]=useState(false)
  const item=readings[at]
  const sentence=item?.parts.map(p=>p.quote).join(at?'':' ')
  return <div className="cb-preview">
   <style>{layout}</style>
-  <header><b>知桥 ConceptBridge</b><small>v{__CB_VERSION__}　离线预览</small></header>
-  <div className="cb-paper">
-   <Positioning/>
+  <header><b><Mark/>知桥 ConceptBridge</b><button type="button" onClick={()=>show(!about)}>{about?'返回预览':'关于知桥'}</button></header>
+  {about&&<Positioning/>}
+  <div className="cb-paper" hidden={about}>
    <nav aria-label="预览内容">{['英文原句','中文原句','概念图解'].map((label,i)=><button key={i} aria-pressed={at===i} onClick={()=>select(i)}>{label}</button>)}</nav>
    {item?<Row key={at} value={{kind:'card',card:sentenceResult(item,{sentence})}}/>:<Gallery/>}
   </div>
