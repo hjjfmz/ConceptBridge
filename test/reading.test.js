@@ -1,62 +1,55 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
-import {join} from 'node:path'
-import {tmpdir} from 'node:os'
-import {readEntry,clean} from '../core.js'
-import {notebook} from '../index.js'
-import {samples} from '../samples.js'
-function setup(t){
- const root=mkdtempSync(join(tmpdir(),'read-test-'))
- t.after(()=>rmSync(root,{recursive:true,force:true}))
- return notebook(root)
-}
-const sentence='The model predicts epitope residues.'
-const make=(word,back)=>clean({anchor:'predicts',...samples[word==='epitope'?0:1],focus:word,back,boundary:'不能据此断定已验证。'},sentence)
-test('structured input validates focus while preserving literal pipes',()=>{
+import {readEntry,readFollowup,sentenceResult} from '../core.js'
+import {generate} from '../index.js'
+
+const sentence='Although A improved, B did not.'
+const input=readEntry({sentence,mode:'原句',focus:'A',source:'private.pdf'})
+const parts=[{quote:'Although A improved,',role:'让步',note:'A 有所改善。'},{quote:'B did not.',role:'主要发现',note:'B 没有改善。'}]
+const result={meaning:'尽管 A 改善了，B 却没有改善。',parts,doubts:['A 指什么？','B 呢？']}
+test('original text and optional focus survive intact, source is never passed on',()=>{
  assert.equal(readEntry({sentence:'A | B'}).sentence,'A | B')
  assert.throws(()=>readEntry({sentence,focus:'missing'}))
  assert.throws(()=>readEntry({sentence,question:'a'.repeat(301)}))
+ assert.ok(!Object.hasOwn(input,'source'))
+ const c=sentenceResult(result,input)
+ assert.equal(c.passage.original,sentence)
+ assert.equal(c.passage.focus,'A')
+ assert.deepEqual(c.passage.parts.map(p=>sentence.slice(p.from,p.to)),parts.map(p=>p.quote))
 })
-test('one concept stores different answers for different readings and reuses exact answers',async t=>{
- const db=setup(t)
- const a=readEntry({sentence,focus:'epitope',question:'预测对象？'})
- const first=await db.create(a,()=>make('epitope','对象'))
- const next=await db.create({...a,question:'证据？'},()=>make('epitope','证据'))
- const again=await db.create(a,assert.fail)
- assert.equal(next.card.id,first.card.id)
- assert.equal(next.reading.explanation.anchor,'predicts')
- assert.equal(clean({...make('epitope','预测'),anchor:'verifies'},sentence).anchor,undefined)
- assert.equal(next.card.history.length,2)
- assert.equal(next.reading.explanation.back,'证据')
- assert.equal(again.reading.explanation.back,'对象')
- assert.equal(db.list({query:'证据？'}).total,1)
- assert.ok(!('due' in next.card))
+test('invalid, partial, or out-of-order matches cannot attach a note to the wrong phrase',()=>{
+ for(const broken of [[...parts].reverse(),[parts[0],{...parts[1],quote:'B improved.'}],[parts[0],{...parts[1],quote:'not.'}]]){
+  const c=sentenceResult({...result,parts:broken},input)
+  assert.equal(c.passage.parts.length,0)
+  assert.equal(c.brief,result.meaning)
+ }
+ const duplicate=sentenceResult({...result,parts:parts.map(p=>({...p,quote:'有时'}))},{sentence:'有时，有时。'})
+ assert.deepEqual(duplicate.passage.parts.map(p=>p.from),[0,3])
+ const pasted='Although A\nimproved,    B did not.'
+ const matched=sentenceResult(result,{sentence:pasted})
+ assert.equal(matched.passage.parts.length,2)
+ assert.equal(pasted.slice(matched.passage.parts[1].from),'B did not.')
+ assert.throws(()=>sentenceResult({},input))
 })
-test('different targets in the same sentence have independent cards',async t=>{
- const db=setup(t)
- const a=await db.create(readEntry({sentence,question:'什么是表位'}),()=>make('epitope','表位'))
- const b=await db.create(readEntry({sentence,question:'什么是残基'}),()=>make('residues','残基'))
- assert.notEqual(a.card.id,b.card.id)
- assert.equal((await db.create(readEntry({sentence,question:'什么是表位'}),assert.fail)).card.id,a.card.id)
-})
-
-test('opening a legacy card stays local and explicit resubmission refreshes it once',async t=>{
- const root=mkdtempSync(join(tmpdir(),'legacy-card-'))
- t.after(()=>rmSync(root,{recursive:true,force:true}))
- const db=notebook(root),input=readEntry({sentence:'表位',mode:'概念'})
- const legacy={zh:'表位',en:'Epitope',focus:'表位',brief:'旧版',back:'旧版内容',frames:[]}
- const prior=await db.create(input,()=>legacy)
- const {card}=prior
- delete card.guideVersion
- delete card.history[0].explanation.visual.guideVersion
- writeFileSync(join(root,card.id+'.json'),JSON.stringify(card))
- assert.equal(db.action({op:'open',id:prior.card.id}).brief,'旧版')
- await assert.rejects(db.create(input,()=>{throw Error('offline')}),/offline/)
- assert.deepEqual(db.action({op:'open',id:prior.card.id}).history[0].explanation.visual.frames,[])
- const current=await db.create(input,()=>({...legacy,points:[{title:'新',text:'内容'}],doubts:['问题一？','问题二？']}))
- assert.equal(current.card.id,prior.card.id)
- const cached=await db.create(input,assert.fail)
- assert.deepEqual(cached.reading.explanation.visual.doubts,['问题一？','问题二？'])
- assert.equal(db.list().total,1)
+test('a whole-sentence answer and follow-ups have their own prompt and never request a diagram',async()=>{
+ const calls=[]
+ const llm={prepareCall:async()=>({async *stream(o){
+   calls.push(o)
+   yield {type:'block-end',block:{type:'text',text:JSON.stringify({...result,frames:[{scene:'unknown'}]})}}
+   yield {type:'finish',reason:{kind:'stop'}}
+ }})}
+ const run=i=>generate(llm,{model:{current:()=>({model:'demo'})},session:{id:'test'}},i,new AbortController().signal)
+ const c=await run(readEntry({sentence,mode:'原句'}))
+ assert.equal(JSON.parse(calls[0].messages[0].content[0].text).focus,undefined)
+ assert.equal(c.frames,undefined)
+ assert.equal(c.passage.parts.length,2)
+ const follow={op:'follow',topic:c.zh,summary:c.brief,original:sentence,selected:'B did not.',question:'did not 省略了什么？'}
+ const next=await run(readFollowup(follow))
+ assert.equal(calls.length,2)
+ for(const o of calls){assert.match(o.system,/完整/);assert.doesNotMatch(o.system,/canvas|frames/)}
+ const sent=JSON.parse(calls[1].messages[0].content[0].text)
+ assert.equal(sent.prior.original,sentence)
+ assert.equal(sent.prior.selected,follow.selected)
+ assert.equal(next.passage.reply,true)
+ assert.throws(()=>readFollowup({...follow,selected:'wrong'}))
 })

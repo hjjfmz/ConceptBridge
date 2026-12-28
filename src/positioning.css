@@ -1,0 +1,5 @@
+.cb-positioning{margin:0 0 19px;font:500 17px/1.75 "Microsoft YaHei UI","PingFang SC",sans-serif;color:#385a76;text-wrap:balance}
+.cb-positioning span{display:inline-block}
+.cb-positioning strong{font:inherit;color:#136da9;font-weight:700}
+@media(max-width:590px){.cb-positioning{font-size:15px;line-height:1.65;margin-bottom:14px}}
+@media(max-width:450px){.cb-positioning span{display:block}}

@@ -12,16 +12,9 @@ test('suggestion labels and points are bounded, distinct, plain text',()=>{
  assert.throws(()=>readFollowup({op:'follow',question:{},summary:'abc',topic:'abc'}))
  assert.throws(()=>readFollowup({op:'follow',question:'hi',summary:'x'.repeat(5001),topic:'abc'}))
 })
-test('a new reading never borrows questions from an older one or overwrites a custom drawing',()=>{
- const base=samples[12]
- const other=clean({...samples[13],zh:'因果掩码',focus:'图'},'图')
- const card=presentation(base,{explanation:{visual:other,back:'另一张图'}})
- assert.deepEqual(card.doubts,other.doubts)
- assert.deepEqual(card.points,other.points)
- assert.equal(card.frames[0].scene,'canvas')
- const old=presentation(base,{explanation:{visual:{frames:[],zh:'其他',en:'Other'},back:'旧的解读'}})
- assert.equal(old.doubts,undefined)
- assert.equal(old.points,undefined)
+test('custom drawings remain intact when they already explain the question',()=>{
+ const card=clean({...samples[13],zh:'因果掩码',focus:'图'},'图')
+ assert.equal(presentation(card).frames[0].scene,'canvas')
 })
 test('all offline suggestions open diagrams, with multi-step mask explanation',()=>{
  for(const c of samples){

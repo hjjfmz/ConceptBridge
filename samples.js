@@ -93,12 +93,12 @@ const rows=[
 export const samples=rows.map(([zh,en,line,brief,f1,f2,back,analogy,limit,question,answer,why],i)=>{
   const focus=line.match(/\[(.+?)\]/)[1]
   const original={focus,sentence:line.replace(/[\[\]]/g,''),source:'教学例句 · 非论文引文'}
-  return {id:'example'+i,zh,en,brief,frames:[f1,f2].map(([scene,a,b,caption,forward,reverse])=>({scene,a,b,caption,...forward&&{forward,reverse}})),back,analogy,limit,question,answer,why,original,history:[original]}
+  return {id:'example'+i,zh,en,brief,frames:[f1,f2].map(([scene,a,b,caption,forward,reverse])=>({scene,a,b,caption,...forward&&{forward,reverse}})),back,analogy,limit,question,answer,why,original}
 })
 
 function example(id,zh,en,brief,frames,back){
  const original={focus:zh,sentence:zh,source:'教学示例',mode:'概念'}
- return {id,zh,en,brief,frames:frames.map(f=>['canvas','visibility'].includes(f.scene)?composition(f):f),back,original,history:[original]}
+ return {id,zh,en,brief,frames:frames.map(f=>['canvas','visibility'].includes(f.scene)?composition(f):f),back,original}
 }
 samples.push(
  example('causal','掩码注意力机制','Masked Attention',causalBrief,[causalFigure],

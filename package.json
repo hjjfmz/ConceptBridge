@@ -1,10 +1,10 @@
 {
   "name": "dsh-conceptbridge",
-  "version": "3.1.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "displayName": "ConceptBridge",
-  "description": "进入知桥，用图解读懂原句、概念和问题。点击「没懂？」继续追问图中细节。",
+  "description": "知桥帮助初读论文的人读懂原句、看懂陌生概念，逐步找到并解决具体疑问。",
   "main": "./index.js",
   "icon": "./icon.svg",
   "exports": {

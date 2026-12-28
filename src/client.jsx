@@ -23,7 +23,7 @@ function mount(ctx){
   function Button(props){
     return <Launcher key={props.sessionKey} {...props} Result={Row}/>
   }
-  ctx.slots.inject(tool,()=>ctx.slots.register({name:tool,id:'concept-book-entry',inject:bind},Button))
+  ctx.slots.inject(tool,()=>ctx.slots.register({name:tool,id:'concept-bridge-entry',inject:bind},Button))
   // Suppress v1 command snapshots without modifying existing sessions.
   const slot='conversation.chat.commandview'
   ctx.slots.inject(slot,()=>ctx.slots.register({name:slot,key:'card'},()=>null))

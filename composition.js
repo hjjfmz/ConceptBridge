@@ -69,7 +69,7 @@ export const causalFigure=composition({scene:'visibility',rule:'causal',current:
  title:'读到这里，能看到哪些词？',items:['今天','天气','很','好','适合','散步'],
  caption:'训练时可以把整句放进去。掩码挡住右边的词，让模型只能根据已读到的内容预测下一个词。'})
 export const causalBrief='以自回归生成中的因果掩码为例，每个位置可以关注自己和前面的位置，不能偷看后面的词。'
-// Illustrate an existing image-diffusion explanation even if the saved response omitted frames.
+// Provide an image-diffusion example when the model omits frames.
 export function diffusionFigure(card,question=''){
  const name=[card.zh,card.en,question].join(' ')
  const text=name+' '+card.brief+' '+card.back
@@ -82,11 +82,10 @@ export function diffusionFigure(card,question=''){
  return {scene:'denoise',title:'从噪声到图像，每一步改变什么？',a:'随机噪声',b:'生成图像',
    caption:'以图像生成为例。拖动滑块，看画面怎样逐渐成形。图中用预设景物演示中间状态。'}
 }
-export function presentation(card,reading=card.history?.[0]){
- const reply=reading?.explanation
- const v=reply?.visual?{...card,points:undefined,doubts:undefined,analogy:'',limit:'',question:'',answer:'',why:'',partial:false,...reply.visual,back:reply.back}:card
+export function presentation(v){
+ if(v.passage)return v
  if(!v.frames?.length){
-   const frame=diffusionFigure(v,reading?.question||reading?.sentence)
+   const frame=diffusionFigure(v)
    if(frame)return {...v,frames:[frame],partial:false}
  }
  const name=v.zh+' '+v.en
