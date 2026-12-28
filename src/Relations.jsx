@@ -1,4 +1,4 @@
-import React,{useState} from 'react'
+import React,{useState,useLayoutEffect} from 'react'
 
 const ink='#254c73', sky='#e0f2ff', blue='#277cb7', border='#92bfdf', violet='#7b72ba'
 function Label({x,y,width=108,children,size=14,color=ink,bold=false}){
@@ -71,10 +71,32 @@ function Landscape({x,noise,reverse}){
   <rect width="100" height="90" fill="none" stroke={border}/>
  </g>
 }
-function Noise({frame:f}){
+function Sampling({report}){
+ const [step,set]=useState(2)
+ useLayoutEffect(()=>report?.('多步路径当前第 '+step+' 次更新，共 3 次。一步路径只更新 1 次。'),[step,report])
+ return <div className="cb-sampling">
+  {['一步生成','多步生成'].map((label,row)=><div key={row} className="cb-lane">
+   <b>{label}</b>
+   <svg viewBox="0 0 448 100" role="img" aria-label={label+'，'+(row?'逐次减少噪声':'直接得到结果')}>
+    {row?[0,1,2].map(i=><path key={i} d={'M'+(104+116*i)+' 49h12'} stroke={border} strokeWidth="2"/>):
+      <path d="M104 49H345" stroke={border} strokeDasharray="5 5" strokeWidth="2"/>}
+    {(row?[0,1,2,3]:[0,3]).map(i=><g key={i} transform={'translate('+(i*116+4)+' 0)'}>
+     {i>0&&<path d="M-10 45l5 4-5 4" fill="none" stroke={blue} strokeWidth="2.5"/>}
+     <g transform="translate(0 -17)" opacity={row&&i>step ? .22 : 1}><Landscape x={0} noise={[1,.74,.37,0][i]} reverse/></g>
+     {row===1&&step===i&&<rect x="-2" y="2" width="104" height="94" rx="3" fill="none" stroke={blue} strokeWidth="3"/>}
+    </g>)}
+    {!row&&<g><rect x="161" y="31" width="126" height="36" rx="18" fill={sky}/><Label x={224} y={55} size={17} bold color={blue}>直接输出</Label></g>}
+   </svg>
+  </div>)}
+  <label className="cb-scrub">多步路径<input type="range" min="0" max="3" step="1" aria-label="多步更新次数" value={step} onChange={e=>set(+e.target.value)}/><output>{step} / 3</output></label>
+  <p>{['从同一份噪声出发。','第一次更新得到一个粗略结果。','第二次更新可以参考上一步留下的轮廓。','第三次更新得到示意图。每多一步，都需要再计算一次。'][step]}</p>
+ </div>
+}
+function Noise({frame:f,report}){
  const [amount,set]=useState(50)
  const reverse=f.scene==='denoise'
  const level=reverse?100-amount:amount
+ useLayoutEffect(()=>report?.((reverse?'去噪':'加噪')+'进度 '+amount+'%'),[amount,reverse,report])
  return <>
   <Picture frame={f}>
    {[0,1,2].map((i)=><Landscape key={i} x={12+138*i} noise={i===1?level/100:Number(reverse?i===0:i===2)} reverse={reverse}/>)}
@@ -154,6 +176,7 @@ function Alignment({frame:f}){
    <Label x={21} y={21} color={j===2?blue:ink} bold>{ch}</Label></g>)}</g>)}</Picture>
 }
 export function special(scene){
+ if(scene==='sampling')return Sampling
  if(scene==='feedback')return Feedback
  if(['noise','denoise'].includes(scene))return Noise
  if(['hinge','pose'].includes(scene))return Pose

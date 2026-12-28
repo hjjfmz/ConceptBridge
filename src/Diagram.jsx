@@ -38,9 +38,9 @@ function Shape({scene}){
   default:return <><path d="M118 80H282" stroke={ink} strokeWidth="6"/><Dot x="118" y="80" r={43}/><Dot x="282" y="80" r={43} on/></>
   }
 }
-export function Diagram({frame}){
+export function Diagram({frame,report}){
   const Visual=special(frame.scene)
-  if(Visual)return <div className="cb-diagram cb-visual" data-scene={frame.scene}><Visual frame={frame}/></div>
+  if(Visual)return <div className="cb-diagram cb-visual" data-scene={frame.scene}><Visual frame={frame} report={report}/></div>
   return <div className="cb-diagram" data-scene={frame.scene}><svg viewBox="0 0 400 160" role="img" aria-label={frame.a+' 与 '+frame.b} strokeLinejoin="round">
     <Shape scene={frame.scene}/></svg><div className="cb-legend">{frame.scene==='dock'?<><span>{frame.a}</span><span>接触区</span><em>Y 形 · {frame.b}</em></>:['fold','match','rope','shop'].includes(frame.scene)?<em>{frame.scene==='match'?'上排':'左侧'} · {frame.a}　 {frame.scene==='match'?'下排':'右侧'} · {frame.b}</em>:<><span>{frame.a}</span><span>{frame.b}</span></>}</div></div>
 }

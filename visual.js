@@ -1,5 +1,5 @@
 // Resolve the relation at display time as well, so v1 cards need no migration.
-export const scenes=['door','beads','fold','dock','pocket','highlight','pair','group','path','match','map','change',
+export const scenes=['sampling','door','beads','fold','dock','pocket','highlight','pair','group','path','match','map','change',
  'feedback','noise','denoise','hinge','pose','flow','compare','split','merge','cycle','sequence','conserve','shop','tool','rope','earbud','fog','residue','versions']
 
 export function visualFrame(card,step){

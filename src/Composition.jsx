@@ -1,10 +1,11 @@
 import React,{useState,useLayoutEffect,useRef} from 'react'
 import {visibility} from '../composition.js'
 
-function Mask({frame:f}){
+function Mask({frame:f,report}){
  const [at,set]=useState(f.current)
  const words=f.items, mask=visibility(f,at), count=mask.reduce((a,b)=>a+b,0)
  const current=words[at]
+ useLayoutEffect(()=>report?.('第'+(at+1)+'行「'+current+'」，列依次为 '+words.join('、')+'，该行可见性 '+mask.join('')+'（1 可见）'),[at,report])
  const describe=i=>'第 '+(i+1)+' 个位置，'+words[i]
  return <div className="cb-mask" style={{'--count':words.length}}>
   <div className="cb-track" role="group" aria-label="选择观察位置">
@@ -77,7 +78,8 @@ function Vertex({n,selected,active,muted,onPick}){
  const line=selected?3:active?2:1.4
  const label=Array.from(n.label)
  const capacity=n.shape==='circle'||n.shape==='diamond'?4:7
- const lines=label.length<=capacity?[n.label]:[label.slice(0,Math.ceil(label.length/2)).join(''),label.slice(Math.ceil(label.length/2)).join('')]
+ const parts=n.label.match(/^(.{1,7})\s+(.{1,7})$/u)
+ const lines=label.length>capacity&&parts?[parts[1],parts[2]]:label.length<=capacity?[n.label]:[label.slice(0,Math.ceil(label.length/2)).join(''),label.slice(Math.ceil(label.length/2)).join('')]
  return <g role="button" tabIndex={0} aria-label={n.label} aria-pressed={selected} className="cb-vertex" style={{transform:'translate('+n.x+'px,'+n.y+'px)',opacity:muted ? .54 : 1}} onClick={onPick} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onPick()}}}>
   <g stroke={ink} strokeWidth={line} fill={selected?ink:bg}>
    {n.shape==='circle'?<circle r="37"/>:n.shape==='dot'?<circle r="12"/>:n.shape==='diamond'?<path d="M0-42 59 0 0 42-59 0Z"/>:<rect x="-53" y="-26" width="106" height="52" rx="12"/>}
@@ -87,7 +89,7 @@ function Vertex({n,selected,active,muted,onPick}){
   </text>
  </g>
 }
-function Canvas({frame:f}){
+function Canvas({frame:f,report}){
  const [at,set]=useState(0),[pick,choose]=useState('')
  const state=f.states[at],active=state?.active||[]
  const positions=[...f.nodes,...f.states.flatMap(s=>s.move)]
@@ -115,6 +117,7 @@ function Canvas({frame:f}){
  const edges=f.edges.filter(e=>nodes.has(e.from)&&nodes.has(e.to))
  const related=pick?edges.filter(e=>[e.from,e.to].includes(pick)).flatMap(e=>[e.from,e.to]):active
  const selected=nodes.get(pick)
+ useLayoutEffect(()=>report?.([state?.name,state?.note,selected?.label,selected?.note].filter(Boolean).join('，')),[at,pick,report])
  const lit=id=>pick?pick===id||related.includes(id):!active.length||active.includes(id)
  const links=edges.filter(e=>[e.from,e.to].includes(pick)).map(e=>nodes.get(e.from).label+' '+(e.label||(e.line==='link'?'—':e.line==='both'?'↔':'→'))+' '+nodes.get(e.to).label)
  return <div className="cb-canvas">
@@ -134,6 +137,6 @@ function Canvas({frame:f}){
   <div className="cb-inspect" aria-live="polite">{selected?<><b>{selected.label}</b>　{selected.note||links.join('，')||'当前选中的对象'} <button type="button" onClick={()=>choose('')}>查看全图</button></>:state?.note||'点击图中对象，查看它和其他对象的联系。'}</div>
  </div>
 }
-export function Composition({frame}){
- return frame.scene==='canvas'?<Canvas frame={frame}/>:<Mask frame={frame}/>
+export function Composition({frame,report}){
+ return frame.scene==='canvas'?<Canvas frame={frame} report={report}/>:<Mask frame={frame} report={report}/>
 }

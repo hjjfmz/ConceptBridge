@@ -79,9 +79,9 @@ export function Launcher({request,Result}){
     </fieldset>
     {busy&&<div className="pe-progress" role="status"><progress/>{busy}</div>}
     {error&&<p role="alert">{error}</p>}
-    <small>新提问会发送给当前模型，讲解保存在本机概念本中。</small>
+    <small>提问和追问会发送给当前模型。缺图或修订首答时可能多请求一次。首次讲解保存在本机，追问只在当前窗口显示。重新提交旧版问题会更新讲解。</small>
     <div className="pe-links">
-     <button type="button" disabled={!!busy} onClick={()=>{warn('');show({kind:'samples'})}} title="离线查看样卡，无需模型">查看样卡</button>
+     <button type="button" disabled={!!busy} onClick={()=>{warn('');show({kind:'samples'})}} title="样卡可离线查看，选择追问时会使用当前模型">查看样卡</button>
      <button type="button" disabled={!!busy} onClick={()=>send({op:'list'})}>打开概念本</button>
     </div>
    </div>

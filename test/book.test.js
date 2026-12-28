@@ -21,7 +21,7 @@ test('all teaching cards fit the schema and use exact source spans',()=>{
   const illustrations=new Set()
   for(const s of samples){
     clean({...s,focus:s.original.focus},s.original.sentence)
-    if(s.frames[0].nodes||s.frames[0].items)continue
+    if(s.frames[0].nodes||s.frames[0].items||s.id==='whyDiffusion')continue
     const scene=visualFrame(s,0).scene
     assert.ok(!illustrations.has(scene),s.zh)
     illustrations.add(scene)

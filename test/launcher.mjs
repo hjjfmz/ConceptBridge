@@ -16,14 +16,20 @@ try{
  page.on('popup',p=>popups.push(p))
  page.on('pageerror',e=>errors.push(e.message))
  const sentence='The model predicts epitope residues.'
- let fail=true,finish
+ let fail=true,finish,failFollow=true
  const pending=new Promise(resolve=>{finish=resolve})
  await page.exposeFunction('runBridge',async(id,line)=>{
   calls.push(line)
   if(fail)return {ok:true,value:{error:'请重试'}}
   await pending
+  const action=JSON.parse(line)
+  if(action.op==='follow'){
+    if(failFollow){failFollow=false;return {ok:true,value:{error:'追问失败'}}}
+    return {ok:true,value:{data:action.topic===samples[12].zh?samples[13]:samples[14]}}
+  }
+  if(action.op==='suggest')return {ok:true,value:{data:{doubts:['横轴和纵轴？','Query 和 Key？']}}}
   const original={sentence,focus:'epitope',source:'',explanation:{back:'当前原句解读',boundary:'仅预测'}}
-  const text=JSON.stringify({kind:'card',card:{...samples[0],original,history:[original]},reading:original})
+  const text=JSON.stringify({kind:'card',card:{...samples[12],doubts:undefined,original,history:[original]},reading:original})
   return {ok:true,value:{data:JSON.parse(text)}}
  })
  const harness=buildSync({stdin:{contents:`
@@ -43,7 +49,7 @@ try{
  await page.setContent('<main></main>')
  await page.addScriptTag({content:harness.outputFiles[0].text})
  await page.addScriptTag({content:readFileSync(root+'client.js','utf8')})
- const launch=page.locator('.pe-launch'),dialog=page.locator('dialog[open]'),input=dialog.locator('textarea')
+ const launch=page.locator('.pe-launch'),dialog=page.locator('dialog[open]'),input=dialog.locator('.paper-entry textarea')
  assert.equal(await launch.innerText(),'进入知桥')
  await launch.click()
  const hints=new Set()
@@ -62,6 +68,8 @@ try{
  await dialog.locator('.cb-gallery').waitFor()
  assert.equal(calls.length,0)
  const choose=dialog.locator('select')
+ assert.match(await dialog.locator('h2').innerText(),/为什么要用扩散模型/)
+ await choose.selectOption('12')
  assert.equal(await dialog.locator('.cb-track button[data-visible="1"]').count(),3)
  await dialog.getByRole('button',{name:'后一个位置'}).click()
  assert.equal(await dialog.locator('.cb-track button[data-visible="1"]').count(),4)
@@ -112,6 +120,46 @@ try{
  assert.equal(calls.length,2)
  assert.equal(JSON.parse(calls[1]).input.sentence,sentence)
  assert.equal(JSON.parse(calls[1]).input.mode,'概念')
+ const active=dialog.locator('.cb-reader>section:visible')
+ await active.locator('.cb-track button').nth(4).click()
+ await active.locator('.cb-help').click()
+ const options=active.locator('.cb-options button')
+ await options.first().waitFor()
+ assert.equal(JSON.parse(calls.at(-1)).op,'suggest')
+ assert.equal(await options.count(),2)
+ await options.last().click()
+ await active.getByRole('alert').waitFor()
+ assert.equal(await active.locator('.cb-track button[aria-pressed=true]').innerText(),'适合')
+ await options.last().click()
+ await active.locator('.cb-canvas').waitFor()
+ const firstFollow=JSON.parse(calls.at(-1))
+ assert.equal(firstFollow.op,'follow')
+ assert.equal(firstFollow.question,'Query 和 Key？')
+ assert.match(firstFollow.summary,/第5行「适合」/)
+ await active.locator('.cb-vertex').first().click()
+ await active.locator('.cb-help').click()
+ assert.equal(calls.length,5)
+ await options.first().click()
+ await active.getByText('谁会先离开？').waitFor()
+ assert.match(JSON.parse(calls.at(-1)).summary,/输入/)
+ await dialog.locator('.cb-return').click()
+ assert.equal(await active.locator('.cb-vertex[aria-pressed=true]').count(),1)
+ await dialog.locator('.cb-return').click()
+ assert.equal(await active.locator('.cb-track button[aria-pressed=true]').innerText(),'适合')
+ assert.equal(calls.length,6)
+ const custom=active.getByRole('textbox',{name:'自己追问'})
+ const submit=active.getByRole('button',{name:'追问',exact:true})
+ assert.ok(await submit.isDisabled())
+ const question='这里的 Query 和 Key 我还是没有理解，尤其不懂为什么要算分数。换一个生活中的例子讲讲，可以吗？'
+ await custom.fill(question)
+ await custom.press('Shift+Enter')
+ assert.equal(calls.length,6)
+ await custom.press('Enter')
+ await active.locator('.cb-canvas').waitFor()
+ assert.equal(JSON.parse(calls.at(-1)).question,question)
+ assert.equal(JSON.parse(calls.at(-1)).turn,1)
+ await dialog.locator('.cb-return').click()
+ assert.equal((await custom.inputValue()).trim(),question)
  await page.keyboard.press('Escape')
  await dialog.waitFor({state:'hidden'})
  await launch.click()

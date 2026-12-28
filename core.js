@@ -3,6 +3,35 @@ import {composition} from './composition.js'
 import {scenes} from './visual.js'
 export {scenes}
 export const key = s => s.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
+// Accept plain text only. Extra/malformed suggestions never invalidate a usable drawing.
+const short=(s,n)=>typeof s==='string'&&s.trim().length<=n?s.trim():''
+export function doubtsOf(list){
+  const out=[],seen=new Set()
+  if(Array.isArray(list))for(const s of list){
+    const label=short(s,33).replace(/[?？。！!]+$/u,'').trim()
+    if(!label||label.length>32||seen.has(key(label)))continue
+    seen.add(key(label));out.push(label+'？')
+    if(out.length===2)break
+  }
+  return out.length>=2?out:[]
+}
+export function pointsOf(list){
+  const out=[]
+  if(Array.isArray(list))for(const p of list){
+    const title=short(p?.title,36),text=short(p?.text,240)
+    if(text&&!out.some(v=>v.text===text))out.push({title,text})
+    if(out.length===3)break
+  }
+  return out
+}
+export function readFollowup(a){
+  const topic=short(a.topic,60),summary=short(a.summary,5000)
+  const question=a.op==='follow'?short(a.question,600):''
+  const level=[1,2,3,4].includes(a.level)?a.level:2
+  const turn=Number.isSafeInteger(a.turn)&&a.turn>0?Math.min(a.turn,100):1
+  if(!topic||!summary||(a.op==='follow'&&!question))throw Error('请选择当前讲解中的一个疑问。')
+  return {mode:'问题',sentence:question||topic,prior:{topic,summary,level,turn},suggestOnly:a.op==='suggest'}
+}
 export function clean(data,sentence,{tolerant=false}={}) {
   const get=(obj,k,n)=>{
     const v=obj?.[k]
@@ -14,6 +43,10 @@ export function clean(data,sentence,{tolerant=false}={}) {
   for(const [k,n] of Object.entries({analogy:180,limit:180,question:180,answer:110,why:220})){
     if(data[k]!=null&&data[k]!=='')card[k]=get(data,k,n)
   }
+  const points=pointsOf(data.points),doubts=doubtsOf(data.doubts)
+  if(points.length)card.points=points
+  if(doubts.length)card.doubts=doubts
+  if([1,2,3,4].includes(data.level))card.level=data.level
   if(!sentence.includes(card.focus)) throw Error('没在原文中找到对应词。请选中想问的词再试。')
   if(!Array.isArray(data.frames)&&!tolerant)throw Error('图解格式有误。')
   const frames=Array.isArray(data.frames)?data.frames:[]

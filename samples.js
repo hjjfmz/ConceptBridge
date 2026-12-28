@@ -1,4 +1,4 @@
-import {causalBrief,causalFigure,composition} from './composition.js'
+import {causalBrief,causalFigure,composition,diffusionFigure} from './composition.js'
 // Original teaching examples, not quotations from publications.
 const rows=[
 ['表位','Epitope','The model predicts [epitope] residues on the antigen surface.',
@@ -98,7 +98,7 @@ export const samples=rows.map(([zh,en,line,brief,f1,f2,back,analogy,limit,questi
 
 function example(id,zh,en,brief,frames,back){
  const original={focus:zh,sentence:zh,source:'教学示例',mode:'概念'}
- return {id,zh,en,brief,frames:frames.map(composition),back,original,history:[original]}
+ return {id,zh,en,brief,frames:frames.map(f=>['canvas','visibility'].includes(f.scene)?composition(f):f),back,original,history:[original]}
 }
 samples.push(
  example('causal','掩码注意力机制','Masked Attention',causalBrief,[causalFigure],
@@ -125,3 +125,96 @@ samples.push(
   title:'窗口往右移，哪些词会离开？',caption:'选择第 5 行，开头的「风」和「吹」已经移出了窗口。'
  }],'可见范围由窗口宽度决定，距离太远的位置也会被挡住。')
 )
+
+// Only the gallery uses these authored examples. Live follow-ups always go to DSH.
+const examples=[
+ ['一片区域可以有多大？','一块表位可以包含多个残基。把它理解为一片接触面，更容易看懂作者为何要预测多个位置。','残基指什么？','折叠后怎么靠近？',1,2],
+ ['为什么叫残基？','氨基酸连成链时发生化学变化，留在链中的部分因此有了这个名字。','沿链位置和空间位置？','什么是表位？',2,0],
+ ['沿链距离和直线距离','想想一根弯成 U 形的绳子。两端几乎碰到时，沿绳走一遍的路程仍和原来一样长。','构象也会变化吗？','链上单元是什么？',4,1],
+ ['形状只是一个线索','口袋和小分子都能动，电荷和周围环境也会影响结合。看着合适，不能由此判断结合有多强。','口袋的姿态会变吗？','抗体接触的表位是什么？',4,0],
+ ['同一个分子也能换姿势','想想手臂从伸展到弯曲。位置发生了变化，骨头之间的连接关系依然保留。','折叠如何改变空间距离？','怎么数残基？',2,1],
+ ['怎么理解相对独立？','一把钳子有负责夹持的部分，也要靠手柄传力。结构域可以各有分工，也能互相配合。','折叠是什么意思？','什么是残基？',2,1],
+ ['短横线表示什么？','对照两个版本的文字，某行少了一个字就暂时留空。空位帮助对齐后面的字，本身不代表氨基酸。','对齐后怎么看保守性？','每一格是什么？',7,1],
+ ['先看比较了谁','几个近亲物种本来就容易相似。换一组亲缘关系较远的物种，同一位置可能呈现不同结果。','怎样把位置对齐？','保守的是哪个单元？',6,1],
+ ['两个点很近说明什么？','取决于训练任务。模型可能把功能相近的序列放得很近，两个分子在细胞里却相隔很远。','和真实空间位置的区别？','输入序列由什么组成？',2,1],
+ ['低分说明预测错了吗？','像隔着雾看路，视线不好时也可能猜对方向。要判断真实偏差，还需要独立证据。','预测的是哪种姿态？','模型如何表示序列？',4,8],
+ ['同时变化就够了吗？','下雨时雨伞和雨靴的销量可能一起上涨。两者都受天气影响，却未必相互影响。','怎样看出双向影响？','为什么不算共同演化？','both','rain'],
+ ['每次结果都一样吗？','相同的提示词搭配不同的初始噪声，也可能生成不同的构图。这里的固定图案只展示变化过程。','为什么训练要加噪？','生成时怎么去噪？','noise','denoise'],
+ ['为什么要遮住后文？','训练时整句都在。让「很」预测下一个词，如果能直接读到「好」，模型就有机会照抄答案。','横轴和纵轴？','Query 和 Key？','axis','qk'],
+ ['计算量省在哪里？','假设有八位专家，每个词只交给两位处理，另外六位就不用为这个词做同样的计算。','输入向量是什么？','只能选一个专家吗？',8,'top'],
+ ['排队和处理速度','先到的人先被叫号。若有多个柜台，先被叫到的人却不一定先办完。','新成员站在哪？','谁先离开？','in','out'],
+ ['窗口的左边界','这里每次只保留三个位置。读到「和」时，即使「风」在前文里，也已经离当前词太远了。','和普通因果掩码有何区别？','矩阵怎么读？',12,'axis']
+]
+for(const [i,c] of samples.entries()){
+ const [title,text,a,b]=examples[i]
+ c.points=[{title,text}]
+ c.doubts=[a,b]
+}
+const mask=samples[12]
+mask.back='这里把每个词当作一个 token，点一个词，就能查看它能使用哪些位置的信息。'
+mask.points.push({title:'看得见就同样重要吗？',text:'可见只代表有资格参与计算。模型给这些词分配的权重可能相差很大。'})
+const why=example('whyDiffusion','为什么要用扩散模型？','Diffusion Model',
+ '生成复杂画面时，扩散模型可以分多次调整结果，在每一步用提示词引导画面。',
+ [diffusionFigure({zh:'图像扩散模型'})],
+ '比如画一座雪山，每一步都能参考当前画面和「雪山」这个要求，继续调整山的轮廓和积雪。')
+why.points=[
+ {title:'从哪里开始？',text:'文生图通常从随机噪声开始。同一句提示词换一份初始噪声，山峰的位置就可能变。'},
+ {title:'多步有什么代价？',text:'每次更新都要运行模型。交互速度很重要时，经过专门训练的少步模型也值得考虑。'}
+]
+why.doubts=['多步比一步好在哪？','去噪是什么意思？']
+samples.push(why)
+samples[10].points.push({title:'论文里的反馈从哪来？',text:'研究者的使用反馈可以推动下一版工具改进。更新后的工具又可能改变他们的工作习惯。'})
+
+function detail(zh,brief,frame,title,text,doubts=[]){
+ return {zh,en:'',brief,points:[{title,text}],doubts,frames:[frame.scene==='canvas'||frame.scene==='visibility'?composition(frame):frame]}
+}
+function queryKey(){
+ return detail('Query 和 Key','把当前词的 Query 想成检索条件，每个候选词的 Key 像一张索引卡。两者配对打分。',{
+   scene:'canvas',title:'「很」怎样和不同的词配对？',
+   nodes:[{id:'q',label:'很 Query',x:0,y:0,tone:'violet',note:'这一轮固定用「很」的查询向量。'},
+     ...['今天','天气','很'].map((w,i)=>({id:'k'+i,label:w+' Key',x:i===1?1:0,y:i===2?1:2,note:'拿「'+w+'」的键向量与当前查询向量比较。'})),
+     {id:'s',label:'匹配分数',x:1,y:1,tone:'amber'}],
+   edges:['q','k0','k1','k2'].map(from=>({from,to:'s'})),
+   states:['今天','天气','很'].map((w,i)=>({name:'看「'+w+'」',hidden:[0,1,2].filter(k=>k!==i).map(k=>'k'+k),move:[{id:'k'+i,x:0,y:2}],note:'「很」的 Query 与「'+w+'」的 Key 形成一对，算出一个分数。'})),
+   caption:'切换候选词，留意 Query 保持不变。这里只拆开看配对关系，实际计算可以并行。'
+ },'为什么「很」出现两次？','同一个位置既能发出查询，也能被自己关注。它的 Query 和 Key 由两组不同的参数算出。',['对应矩阵的哪一格？','后面的 Key 呢？'])
+}
+export function previewAnswer(c,q){
+ const i=samples.indexOf(c),which=c.doubts.indexOf(q)
+ if(c.id==='whyDiffusion'){
+   if(which)return detail('去噪','想象画面上布满雪花点，去噪的目标是让有意义的形状逐渐显现。',c.frames[0],'形状从哪里来？','模型在训练中看过许多带噪样本，学会了在不同噪声程度下怎样调整画面。这里的山景仅供演示。')
+   const result=detail('多步去噪','多步生成让模型每次只估计一小段变化，下一步还能根据更新后的画面调整方向。',
+    diffusionFigure({zh:'多步去噪和一步生成'}),'一步能做到吗？','可以。经过专门训练的一步模型也能快速生成好图。比较质量时还要看训练方法和计算预算。')
+   result.en='Multi-step denoising'
+   result.back='比如画雪山，一步模型要直接给出完整山景。多步模型可以先形成轮廓，再沿着轮廓细化山脊。'
+   return result
+ }
+ const target=i<0?(which?'hide':'axis'):examples[i][4+which]??'hide'
+ if(typeof target==='number')return samples[target]
+ if(target==='qk')return queryKey()
+ if(target==='axis'){
+  const win=i===15
+  return detail('行与列怎么读','纵轴每一行代表一个发起查询的位置，横轴每一列代表一个可以被查看的候选位置。',{
+    ...win?c.frames[0]:causalFigure,items:win?['风','吹','过','山']:['今天','天气','很','好'],current:2,
+    title:'先找第三行，再沿着这一行读',caption:win?'第 3 行第 2 列亮起，说明「过」可以看到「吹」。':'第 3 行第 2 列亮起，说明「很」能看到「天气」。把行和列交换试试。'
+   },'换个方向还成立吗？','第 2 行第 3 列是灰色的。站在第二个位置，第三个位置仍属于未来。')
+ }
+ if(target==='hide')return detail('防止提前看到答案','假设要用「今天 天气 很」预测紧接着的「好」。',{
+  ...causalFigure,items:['今天','天气','很','好'],title:'「好」什么时候才可见？',caption:'切换第 3 行和第 4 行。第 4 行读到了「好」，它要预测的也已经是下一个词。'
+ },'为什么能一次训练整句？','不同位置各用自己的可见范围。整句可以一起送入模型，右侧的信息仍会在各行分别被挡住。')
+ if(target==='rain')return detail('共同原因','两件事一起发生，可能有第三个因素同时推动了它们。',{
+  scene:'canvas',title:'雨伞和雨靴为什么一起热销？',nodes:[{id:'r',label:'下雨',x:0,y:1},{id:'a',label:'雨伞热销',x:1,y:0},{id:'b',label:'雨靴热销',x:1,y:2}],edges:[{from:'r',to:'a'},{from:'r',to:'b'}]
+ },'看箭头的方向','两条箭头都从下雨出发，还没有证据说明雨伞的销量会改变雨靴的销量，反过来也一样。')
+ if(target==='both')return detail('相互影响','先找一个方向，再问能否找到反过来的影响。',c.frames[0],'沿着小路再走一圈','第一批人踩出小路，小路影响后来者的选择，后来者又把路踩得更明显。')
+ if(target==='noise'||target==='denoise')return target==='noise'?
+  detail('加噪','给清晰图片叠加不同程度的随机扰动，得到难度不同的训练样本。',c.frames[0],'为什么要有不同程度？','生成的早期几乎全是噪声，后期已能看清轮廓。模型要学会应对这两种情况。'):
+  detail('去噪','从随机噪声出发，反复利用模型的估计更新当前画面。',c.frames[1],'每一步解决什么？','模型只需估计当前噪声水平下怎样调整画面，许多次小调整才形成最终图像。')
+ const f=c.frames[0]
+ if(target==='top')return detail('同时选择两位专家','在这个例子中，路由器同时选中甲和乙，最后把两路结果加权合并。',{
+  ...f,title:'哪两条路径在工作？',states:[{name:'选甲乙',active:['in','r','e0','e1','out'],note:'丙不参与本次计算。'},{name:'选乙丙',active:['in','r','e1','e2','out'],note:'换一个输入，这次甲不参与。'}],caption:'同一词可以被分配给多位专家。'
+ },'怎么选？','路由器为每位专家打分，再挑出分数最高的两位。')
+ const enter=target==='in'
+ return detail(enter?'入队':'出队',enter?'队尾在丙之后，丁排到这里。':'甲先走，原来排第二的乙成为队首。',{
+   ...f,states:enter?f.states.slice(0,2):f.states.slice(1),title:enter?'谁在队尾？':'谁接替了甲？'
+ },'留意乙和丙','不论是加入还是离开，乙始终排在丙前面。')
+}

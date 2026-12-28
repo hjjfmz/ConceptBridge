@@ -69,13 +69,30 @@ export const causalFigure=composition({scene:'visibility',rule:'causal',current:
  title:'读到这里，能看到哪些词？',items:['今天','天气','很','好','适合','散步'],
  caption:'训练时可以把整句放进去。掩码挡住右边的词，让模型只能根据已读到的内容预测下一个词。'})
 export const causalBrief='以自回归生成中的因果掩码为例，每个位置可以关注自己和前面的位置，不能偷看后面的词。'
+// Illustrate an existing image-diffusion explanation even if the saved response omitted frames.
+export function diffusionFigure(card,question=''){
+ const name=[card.zh,card.en,question].join(' ')
+ const text=name+' '+card.brief+' '+card.back
+ if(!/扩散模型|diffusion model|去噪生成|多步去噪|multi.step denois/i.test(text)||
+    /蛋白|分子|物理扩散|气体|热传导|机器人|动作规划|语音|音频|时间序列|图扩散|graph diffusion/i.test(text))return
+ if(/一步|单步|one.step|single.step/i.test(name)&&/多步|分步|multi.step/i.test(name))
+   return {scene:'sampling',title:'一次生成与逐步更新',a:'一步生成',b:'多步生成',caption:'两行使用同一张示意图，比较更新次数。实际画质取决于模型和训练方式。'}
+ if(!/图像|图画|图片|画面|像素|image|文生图|生成图|绘画/i.test(text)&&
+    !/为什么.*扩散模型|扩散模型.*(优势|好处|用途)|why.*diffusion model/i.test(name))return
+ return {scene:'denoise',title:'从噪声到图像，每一步改变什么？',a:'随机噪声',b:'生成图像',
+   caption:'以图像生成为例。拖动滑块，看画面怎样逐渐成形。图中用预设景物演示中间状态。'}
+}
 export function presentation(card,reading=card.history?.[0]){
  const reply=reading?.explanation
- const v=reply?.visual?{...card,analogy:'',limit:'',question:'',answer:'',why:'',partial:false,...reply.visual,back:reply.back}:card
+ const v=reply?.visual?{...card,points:undefined,doubts:undefined,analogy:'',limit:'',question:'',answer:'',why:'',partial:false,...reply.visual,back:reply.back}:card
+ if(!v.frames?.length){
+   const frame=diffusionFigure(v,reading?.question||reading?.sentence)
+   if(frame)return {...v,frames:[frame],partial:false}
+ }
  const name=v.zh+' '+v.en
  const causal=/因果掩码|因果注意力|causal (?:self[- ])?attention/i.test(name)||
    (/掩码注意力|masked (?:self[- ])?attention/i.test(name)&&/未来|偷看|后续|后面|因果|自回归|future/i.test(v.brief))
- if(!causal||/填充|padding|滑动窗口|局部注意力|双向注意力/i.test(name+v.brief))return v
+ if(v.points?.length||!causal||/填充|padding|滑动窗口|局部注意力|双向注意力/i.test(name+v.brief))return v
  if(v.frames?.some(f=>f.scene==='visibility'))return v
  return {...v,brief:causalBrief,frames:[causalFigure],analogy:'',limit:''}
 }

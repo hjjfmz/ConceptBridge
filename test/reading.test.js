@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync} from 'node:fs'
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {readEntry,clean} from '../core.js'
@@ -39,4 +39,24 @@ test('different targets in the same sentence have independent cards',async t=>{
  const b=await db.create(readEntry({sentence,question:'什么是残基'}),()=>make('residues','残基'))
  assert.notEqual(a.card.id,b.card.id)
  assert.equal((await db.create(readEntry({sentence,question:'什么是表位'}),assert.fail)).card.id,a.card.id)
+})
+
+test('opening a legacy card stays local and explicit resubmission refreshes it once',async t=>{
+ const root=mkdtempSync(join(tmpdir(),'legacy-card-'))
+ t.after(()=>rmSync(root,{recursive:true,force:true}))
+ const db=notebook(root),input=readEntry({sentence:'表位',mode:'概念'})
+ const legacy={zh:'表位',en:'Epitope',focus:'表位',brief:'旧版',back:'旧版内容',frames:[]}
+ const prior=await db.create(input,()=>legacy)
+ const {card}=prior
+ delete card.guideVersion
+ delete card.history[0].explanation.visual.guideVersion
+ writeFileSync(join(root,card.id+'.json'),JSON.stringify(card))
+ assert.equal(db.action({op:'open',id:prior.card.id}).brief,'旧版')
+ await assert.rejects(db.create(input,()=>{throw Error('offline')}),/offline/)
+ assert.deepEqual(db.action({op:'open',id:prior.card.id}).history[0].explanation.visual.frames,[])
+ const current=await db.create(input,()=>({...legacy,points:[{title:'新',text:'内容'}],doubts:['问题一？','问题二？']}))
+ assert.equal(current.card.id,prior.card.id)
+ const cached=await db.create(input,assert.fail)
+ assert.deepEqual(cached.reading.explanation.visual.doubts,['问题一？','问题二？'])
+ assert.equal(db.list().total,1)
 })
