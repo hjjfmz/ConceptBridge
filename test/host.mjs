@@ -17,7 +17,9 @@ class Fixture extends LlmAdapter {
   calls++
   const user=JSON.parse(opts.messages[0].content[0].text)
   assert.equal(user.mode,'问题')
-  const text=JSON.stringify({...samples[0],focus:'epitope',boundary:'仅表示预测'})
+  assert.ok(opts.system.includes('canvas'))
+  const text=JSON.stringify({...samples[0],focus:'epitope',boundary:'仅表示预测',
+    frames:[{scene:'canvas',title:'范围变化',nodes:[{id:'a',label:'整体',x:0,y:0},{id:'b',label:'局部',x:1,y:0}],edges:[{from:'a',to:'b'}]}]})
   yield {type:'block-start',index:0,blockType:'text'}
   yield {type:'text-delta',index:0,text}
   yield {type:'block-end',index:0,block:{type:'text',text}}
@@ -33,6 +35,8 @@ try{
  const run=action=>c.conceptBridge.request(agent,JSON.stringify(action),new AbortController().signal)
  const input={mode:'问题',sentence:'What does epitope mean?'}
  const first=(await run({op:'explain',input})).data.card
+ assert.equal(first.frames.length,1)
+ assert.equal(first.frames[0].nodes[0].label,'整体')
  assert.ok((await run({op:'explain',input})).data.reused)
  assert.equal((await run({op:'list',query:'表位'})).data.total,1)
  assert.equal((await run({op:'open',id:first.id})).data.en,'Epitope')

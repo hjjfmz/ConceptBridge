@@ -90,7 +90,7 @@ export function Launcher({request,Result}){
  </>
 }
 
-const aliases=[['表位','抗原决定簇','epitopes?'],['残基','residues?'],['蛋白质折叠','折叠','folding','folded'],['结合口袋','binding pockets?'],['构象','conformations?'],['结构域','domains?'],['多序列比对','multiple sequence alignments?','msa'],['保守性','序列保守','conservation','conserved'],['嵌入','embeddings?'],['置信度','confidence scores?','confidence'],['共同演化','协同进化','co[- ]?evolution'],['扩散模型','diffusion models?']]
+const aliases=[['表位','抗原决定簇','epitopes?'],['残基','residues?'],['蛋白质折叠','折叠','folding','folded'],['结合口袋','binding pockets?'],['构象','conformations?'],['结构域','domains?'],['多序列比对','multiple sequence alignments?','msa'],['保守性','序列保守','conservation','conserved'],['嵌入','embeddings?'],['置信度','confidence scores?','confidence'],['共同演化','协同进化','co[- ]?evolution'],['扩散模型','diffusion models?'],['掩码注意力','因果注意力','masked attention'],['专家路由','mixture of experts'],['先进先出','fifo'],['滑动窗口注意力','sliding window attention']]
 export function findTerms(s){
  return aliases.flatMap((words,i)=>{
   const m=s.match(new RegExp(words.map(w=>/[a-z]/.test(w)?'\\b'+w+'\\b':w).join('|'),'i'))

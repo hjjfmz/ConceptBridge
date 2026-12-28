@@ -1,0 +1,50 @@
+.cb .cb-reading{margin:14px 0;line-height:1.8}
+.cb .cb-mask{padding:9px 20px 16px}
+.cb .cb-track{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:2px auto 12px}
+.cb .cb-track button{display:grid;place-items:center;flex:1;max-width:108px;min-width:42px;padding:0 6px;height:auto;min-height:47px;color:#1e6291;background:#dceffe;border-color:#b3d9f2;font-size:16px;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+.cb .cb-track button span{display:grid;place-items:center;max-width:100%;min-width:0}
+.cb .cb-track button[data-visible="0"]{background:repeating-linear-gradient(130deg,#f3f7fa,#f3f7fa 5px,#e8eff5 5px,#e8eff5 7px);color:#758ca1;border:1px dashed #b6c9d7}
+.cb .cb-track button[aria-pressed=true]{background:#2477b2;border-color:#2477b2;color:white;box-shadow:0 3px 7px #44779520}
+.cb .cb-track button[data-visible="0"][aria-pressed=true]{box-shadow:0 0 0 2px #277aaf;color:#276795}
+.cb .cb-track button:hover:not(:disabled){border-color:#2477b2;box-shadow:0 0 0 2px #cbe7f9}
+.cb-transport{display:flex;justify-content:center;align-items:center;gap:16px;font-size:14px;color:#536e85;font-variant-numeric:tabular-nums}
+.cb-transport b{color:#146798}
+.cb .cb-transport button{display:grid;place-items:center;padding:0;width:32px;height:30px;min-height:30px;font:22px/1 Arial;border-radius:8px}
+.cb-matrix-wrap{display:flex;gap:22px;align-items:center;margin-top:15px;padding-top:12px;border-top:1px solid #dcebf6}
+.cb-matrix{min-width:0;flex:1.5}
+.cb-columns,.cb .cb-matrix button{display:grid;grid-template-columns:minmax(40px,1.3fr) repeat(var(--count), minmax(0,1fr));align-items:stretch;gap:4px;min-height:0;border:0;width:100%;font-size:13px;padding:2px 4px;border-radius:6px;background:transparent;color:#466885;text-align:center;white-space:normal}
+.cb-matrix span{display:grid;place-items:center;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.cb-columns{padding-bottom:6px}
+.cb .cb-matrix button[aria-pressed=true]{background:#d9edfc;color:#145987;font-weight:700}
+.cb .cb-matrix button:hover:not(:disabled){background:#e5f1ff}
+.cb-matrix i,.cb-key span:before{border-radius:4px;background:#e6eef5;min-height:21px}
+.cb-matrix i[data-visible="1"]{background:#a6d5f5}
+.cb-matrix [aria-pressed=true] i[data-visible="1"]{background:#468ec4}
+.cb-matrix [aria-pressed=true] i[data-visible="0"]{background:#f8fcff}
+.cb-matrix i[data-current=true]{outline:2px solid #125586;outline-offset:-2px}
+.cb-readout{flex:1;min-width:0;line-height:1.7}
+.cb .cb-readout p{margin:4px 0;font-size:14px}
+.cb-key{display:flex;gap:16px;font-size:13px;color:#4c677d;margin:10px 0 3px}
+.cb-key span:before{display:inline-block;content:'';width:14px;min-height:12px;margin-right:6px;vertical-align:-1px;background:#68b3e9}
+.cb-key span+span:before{background:#e6eef5;box-shadow:inset 0 0 0 1px #cbdce8}
+.cb .cb-modes{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;padding:9px 10px 4px}
+.cb .cb-modes button[aria-pressed=true]{background:#2777b0;color:white;font-weight:600}
+.cb-scroll{overflow-x:auto;overscroll-behavior:contain}
+.cb-scroll svg{display:block;margin:auto;max-height:600px}
+.cb-vertex{cursor:pointer;outline:none}
+.cb .cb-vertex:focus-visible>g,.cb-vertex:hover>g{stroke-width:3}
+.cb-inspect{min-height:44px;color:#265a80;text-align:center;padding:6px 16px 14px;font-size:14px}
+.cb .cb-inspect button{padding:2px 7px;min-height:24px;font-size:13px}
+@media(prefers-reduced-motion:no-preference){.cb-vertex{transition:transform .26s ease,opacity .18s ease}.cb-matrix i,.cb-track button{transition:background-color .18s ease}}
+@container (max-width:540px){
+ .cb h2 span{display:block;margin:2px 0 0;font-size:17px}
+ .cb .cb-stage h3{padding:12px 12px 5px}
+ .cb .cb-mask{padding:7px 10px 12px}
+ .cb .cb-track{gap:4px}
+ .cb .cb-track button{padding:0 3px;min-width:35px;min-height:39px;font-size:14px}
+ .cb-matrix-wrap{flex-direction:column;align-items:stretch;gap:13px}
+ .cb .cb-matrix button,.cb-columns{font-size:12px;gap:3px;padding:2px}
+ .cb .cb-transport{gap:8px;font-size:13px}
+ .cb .cb-inspect{font-size:13px}
+ .cb-matrix i{min-height:18px}
+}

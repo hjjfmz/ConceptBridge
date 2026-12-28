@@ -1,3 +1,4 @@
+import {causalBrief,causalFigure,composition} from './composition.js'
 // Original teaching examples, not quotations from publications.
 const rows=[
 ['表位','Epitope','The model predicts [epitope] residues on the antigen surface.',
@@ -94,3 +95,33 @@ export const samples=rows.map(([zh,en,line,brief,f1,f2,back,analogy,limit,questi
   const original={focus,sentence:line.replace(/[\[\]]/g,''),source:'教学例句 · 非论文引文'}
   return {id:'example'+i,zh,en,brief,frames:[f1,f2].map(([scene,a,b,caption,forward,reverse])=>({scene,a,b,caption,...forward&&{forward,reverse}})),back,analogy,limit,question,answer,why,original,history:[original]}
 })
+
+function example(id,zh,en,brief,frames,back){
+ const original={focus:zh,sentence:zh,source:'教学示例',mode:'概念'}
+ return {id,zh,en,brief,frames:frames.map(composition),back,original,history:[original]}
+}
+samples.push(
+ example('causal','掩码注意力机制','Masked Attention',causalBrief,[causalFigure],
+  '每个词暂按一个 token 展示。允许关注的位置中，模型还会分别计算注意力权重。'),
+ example('route','专家路由','Mixture-of-Experts Routing','模型为每个输入挑选合适的子网络处理。切换输入，观察被选中的路径。',[{
+  scene:'canvas',title:'同一个模型怎样分配任务？',nodes:[
+   {id:'in',x:0,y:1,label:'输入',shape:'circle',note:'这里用一个词代表送入路由器的向量。'},
+   {id:'r',x:1,y:1,label:'路由器',shape:'diamond',tone:'violet',note:'根据输入打分，选择参与计算的专家。'},
+   ...['甲','乙','丙'].map((n,i)=>({id:'e'+i,label:'专家'+n,x:2,y:i})),
+   {id:'out',x:3,y:1,label:'输出',tone:'amber',note:'选中的专家完成计算后，结果传给后续网络。'}
+  ],edges:[{from:'in',to:'r'},...[0,1,2].flatMap(i=>[{from:'r',to:'e'+i},{from:'e'+i,to:'out'}])],
+  states:['输入 A','输入 B','输入 C'].map((name,i)=>({name,active:['in','r','e'+i,'out'],note:name+' 在这一层选择了专家'+['甲','乙','丙'][i]+'。点击路由器或专家查看连接。'})),
+  caption:'图中每次只选一位专家，实际模型也可以同时选择多位。'
+ }],'研究中常用这种分工来增加模型容量，同时控制每次计算的成本。'),
+ example('queue','先进先出','FIFO','排在队首的先离开，新来的排在队尾。',[{
+  scene:'canvas',title:'谁会先离开？',nodes:['甲','乙','丙','丁'].map((s,i)=>({id:s,x:i,y:0,label:s,shape:'circle',tone:i===0?'amber':'blue'})),
+  states:[{name:'排队',hidden:['丁'],active:['甲'],note:'甲最早到，排在队首。'},
+   {name:'丁加入',active:['丁'],note:'丁排在丙后面，不能越过已经在等的人。'},
+   {name:'甲离开',hidden:['甲'],active:['乙'],move:['乙','丙','丁'].map((id,x)=>({id,x,y:0})),note:'甲离开后，乙来到队首。'}],
+  caption:'先到的人先走，后来的人只能在队尾等。'
+ }],'队列从一端加入、从另一端取出，顺序就不会被打乱。'),
+ example('window','滑动窗口注意力','Sliding Window Attention','这里的每个位置只能看自己和前面最近的两个位置。',[{
+  scene:'visibility',items:['风','吹','过','山','和','海'],rule:'window',radius:2,current:4,
+  title:'窗口往右移，哪些词会离开？',caption:'选择第 5 行，开头的「风」和「吹」已经移出了窗口。'
+ }],'可见范围由窗口宽度决定，距离太远的位置也会被挡住。')
+)

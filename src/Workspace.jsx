@@ -3,6 +3,7 @@ import {Card} from './View.jsx'
 import {Entry,findTerms,demoLine,Fold} from './Entry.jsx'
 import {samples} from '../samples.js'
 import css from './style.css'
+import composed from './composition.css'
 import layout from './workspace.css'
 const text={
  [demoLine]:['模型在抗原表面寻找可能被抗体识别的氨基酸单元。','predicts 表示给出预测。原句没有报告实验验证或准确率。'],
@@ -40,7 +41,7 @@ export function Workspace(){
  const item=result?.matches[active],d=result?.data
  const known=d&&!d.question&&!d.context&&Object.hasOwn(text,d.sentence)?text[d.sentence]:null
  const showFold=item&&[0,1,2].some(i=>samples[i].id===item.card.id)
- return <div className="cb pw"><style>{css+layout}</style>
+ return <div className="cb pw"><style>{css+layout+composed}</style>
  <header className="pw-head"><div><svg width="31" height="33" viewBox="0 0 32 34" aria-hidden="true"><rect x="1" y="1" width="29" height="32" fill="#246fa5" rx="7"/><path d="M7 1v32M11 20l6-8 8 8" stroke="#bbddff" strokeWidth="2.4" fill="none"/><circle cx="17" cy="12" r="3.5" fill="#ffffff"/></svg>ConceptBridge</div>
  <small>本地试读 · {samples.length} 个概念 · 未连接模型</small></header>
  <section className="pw-ask"><Entry key={version} initial={d} offline submit={inspect} onEdit={()=>flag(true)}/></section>
@@ -56,7 +57,7 @@ export function Workspace(){
  {item&&<div className="pw-picks">先看{result.matches.map(({card},i)=><button key={i} aria-pressed={i===active} onClick={()=>select(i)}>{card.zh}</button>)}</div>}
 
  </div>
- {item&&<div className="pw-result"><div><small>概念讲解 · 第三格使用自写例句</small><Card key={item.card.id+version} card={item.card} sample/></div>
+ {item&&<div className="pw-result"><div><small>概念讲解 · 使用自写例句</small><Card key={item.card.id+version} card={item.card} sample/></div>
  <aside>{showFold&&<Fold/>}{known&&d.sentence===demoLine&&<Challenge/>}
  <div className="pw-related"><b>顺便补一个词</b>{(showFold?[1,2,0]:[8,6,7,4]).filter(i=>samples[i]!==item.card).slice(0,2).map(i=><details key={i}><summary>{samples[i].zh}</summary>{samples[i].brief}</details>)}</div>
  </aside></div>}</div>}

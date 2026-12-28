@@ -1,29 +1,43 @@
 // Plain data only. Scene names select fixed illustrations, never executable content.
+import {composition} from './composition.js'
 import {scenes} from './visual.js'
 export {scenes}
 export const key = s => s.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
-export function clean(data,sentence) {
+export function clean(data,sentence,{tolerant=false}={}) {
   const get=(obj,k,n)=>{
     const v=obj?.[k]
     if(typeof v!=='string'||!v.trim()||v.trim().length>n) throw Error('卡片字段 '+k+' 缺失或过长，请缩短原句重试。')
     return v.trim()
   }
   const card={}
-  for(const [k,n] of Object.entries({zh:60,en:100,focus:140,brief:160,back:180,analogy:160,limit:180,question:180,answer:110,why:220})) card[k]=get(data,k,n)
-  if(!sentence.includes(card.focus)) throw Error('没在原文中找到对应词。请用【】标出想问的词再试。')
-  if(!Array.isArray(data.frames)||data.frames.length!==2) throw Error('前两格画面不完整，请重试。')
-  card.frames=data.frames.map(fr=>{
-    if(!scenes.includes(fr.scene)) throw Error('画面类型不支持，请重试。')
-    const frame={scene:fr.scene,a:get(fr,'a',18),b:get(fr,'b',18),caption:get(fr,'caption',150)}
+  for(const [k,n] of Object.entries({zh:60,en:100,focus:140,brief:200,back:300})) card[k]=get(data,k,n)
+  for(const [k,n] of Object.entries({analogy:180,limit:180,question:180,answer:110,why:220})){
+    if(data[k]!=null&&data[k]!=='')card[k]=get(data,k,n)
+  }
+  if(!sentence.includes(card.focus)) throw Error('没在原文中找到对应词。请选中想问的词再试。')
+  if(!Array.isArray(data.frames)&&!tolerant)throw Error('图解格式有误。')
+  const frames=Array.isArray(data.frames)?data.frames:[]
+  if(frames.length>4&&!tolerant)throw Error('图解过多。')
+  function validate(fr){
+    if(['canvas','visibility'].includes(fr?.scene))return composition(fr)
+    if(!scenes.includes(fr?.scene)) throw Error('画面类型不支持，请重试。')
+    const frame={scene:fr.scene,a:get(fr,'a',18),b:get(fr,'b',18),caption:get(fr,'caption',200)}
+    if(fr.title)frame.title=get(fr,'title',28)
     for(const key of ['forward','reverse','middle']){
       if(typeof fr[key]==='string'&&fr[key].trim()&&fr[key].trim().length<=12)frame[key]=fr[key].trim()
     }
     return frame
-  })
+  }
+  card.frames=[]
+  for(const f of frames.slice(0,4)){
+    try{card.frames.push(validate(f))}
+    catch(err){if(!tolerant)throw err}
+  }
+  if(tolerant&&(!Array.isArray(data.frames)||frames.length!==card.frames.length))card.partial=true
   // Optional for existing v1 records, required by the new question entry.
   if(typeof data.anchor==='string'&&data.anchor.trim()&&data.anchor.trim().length<=140&&sentence.includes(data.anchor.trim()))card.anchor=data.anchor.trim()
-  if(data.boundary!==undefined)card.boundary=get(data,'boundary',180)
-  if(data.prerequisite!==undefined)card.prerequisite=get(data,'prerequisite',150)
+  if(data.boundary)card.boundary=get(data,'boundary',180)
+  if(data.prerequisite)card.prerequisite=get(data,'prerequisite',150)
   return card
 }
 export function readEntry(value){
@@ -53,13 +67,20 @@ export function locate(cards,input,generated) {
 }
 export function record(old,data,input,now,id) {
   const at=now.toISOString()
-  const item={sentence:input.sentence,source:input.source,focus:input.focus||data?.focus||old?.history.find(h=>h.sentence===input.sentence)?.focus||input.sentence,at}
+  const item={mode:input.mode,sentence:input.sentence,source:input.source,focus:input.focus||data?.focus||old?.history.find(h=>h.sentence===input.sentence)?.focus||input.sentence,at}
   if(input.question)item.question=input.question
   if(input.reading&&data)item.explanation={back:data.back,anchor:data.anchor,boundary:data.boundary,prerequisite:data.prerequisite}
-  const previous=old?.history.find(h=>h.sentence===item.sentence&&h.focus===item.focus&&h.question===item.question)
+  if(item.explanation){
+    if(data.visual)item.explanation.visual=data.visual
+    else if(data.frames){
+      const {focus,back,anchor,boundary,prerequisite,...visual}=data
+      item.explanation.visual=visual
+    }
+  }
+  const previous=old?.history.find(h=>h.sentence===item.sentence&&(!h.mode||h.mode===item.mode)&&h.focus===item.focus&&h.question===item.question)
   if(!item.explanation&&previous?.explanation)item.explanation=previous.explanation
   const initial=old||{...data,id,context:input.context,created:at,rev:0,history:[]}
-  const history=[item,...initial.history.filter(h=>h.sentence!==item.sentence||h.source!==item.source||h.focus!==item.focus||h.question!==item.question)]
+  const history=[item,...initial.history.filter(h=>h.sentence!==item.sentence||(h.mode&&h.mode!==item.mode)||h.source!==item.source||h.focus!==item.focus||h.question!==item.question)]
   // Keep an existing explanation anchored to its original passage.
   return {...initial,rev:initial.rev+1,history,original:old?.original||item}
 }

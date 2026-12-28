@@ -62,23 +62,36 @@ try{
  await dialog.locator('.cb-gallery').waitFor()
  assert.equal(calls.length,0)
  const choose=dialog.locator('select')
+ assert.equal(await dialog.locator('.cb-track button[data-visible="1"]').count(),3)
+ await dialog.getByRole('button',{name:'后一个位置'}).click()
+ assert.equal(await dialog.locator('.cb-track button[data-visible="1"]').count(),4)
+ await dialog.locator('.cb-matrix button').last().click()
+ assert.equal(await dialog.locator('.cb-track button[data-visible="0"]').count(),0)
+ await dialog.locator('.cb-matrix button').first().click()
+ assert.equal(await dialog.locator('.cb-track button[data-visible="0"]').count(),5)
  for(const [i,sample] of samples.entries()){
    await choose.selectOption(String(i))
-   assert.doesNotMatch(await dialog.innerText(),/复习|先回忆/)
-   for(const f of sample.frames){
-     assert.equal(await dialog.locator('.cb-diagram').getAttribute('data-scene'),f.scene)
+   assert.doesNotMatch(await dialog.innerText(),/复习|先回忆|上一格|下一格|第三格/)
+   assert.equal(await dialog.locator('.cb-stage').count(),sample.frames.length)
+   for(const [j,f] of sample.frames.entries()){
+     const picture=dialog.locator('.cb-stage').nth(j)
+     assert.equal(await picture.getAttribute('data-scene'),f.scene)
      if(f.scene==='feedback'){
-       await dialog.locator('.cb-directions button').nth(1).click()
-       assert.equal(await dialog.locator('.cb-directions button').nth(1).getAttribute('aria-pressed'),'true')
+       await picture.locator('.cb-directions button').nth(1).click()
+       assert.equal(await picture.locator('.cb-directions button').nth(1).getAttribute('aria-pressed'),'true')
      }
-     if(await dialog.locator('.cb-scrub input').count()){
-       const svg=dialog.locator('.cb-diagram svg'),before=await svg.innerHTML()
-       await dialog.locator('.cb-scrub input').press('Home')
+     if(f.scene==='canvas'){
+       await picture.locator('.cb-modes button').last().click()
+       await picture.locator('.cb-vertex').first().click()
+       assert.equal(await picture.locator('.cb-vertex[aria-pressed=true]').count(),1)
+       await picture.getByText('查看全图').click()
+     }
+     if(await picture.locator('.cb-scrub input').count()){
+       const svg=picture.locator('.cb-diagram svg'),before=await svg.innerHTML()
+       await picture.locator('.cb-scrub input').press('Home')
        assert.notEqual(await svg.innerHTML(),before)
      }
-     await dialog.locator('.cb-nav .cb-primary').click()
    }
-   await dialog.locator('.cb-paper').waitFor()
    assert.equal(await dialog.locator('.cb-answer').count(),0)
  }
  assert.equal(calls.length,0)

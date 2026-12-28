@@ -1,6 +1,6 @@
 {
   "name": "dsh-conceptbridge",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "type": "module",
   "displayName": "ConceptBridge",
@@ -24,7 +24,8 @@
     "locale",
     "icon.svg",
     "remote.js",
-    "visual.js"
+    "visual.js",
+    "composition.js"
   ],
   "engines": {
     "node": ">=22.19.0",

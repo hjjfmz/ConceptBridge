@@ -2,9 +2,13 @@ import React,{useState} from 'react'
 import {Fold} from './Entry.jsx'
 import entryStyle from './entry.css'
 import {visualFrame} from '../visual.js'
+import {presentation} from '../composition.js'
+import {Composition} from './Composition.jsx'
 import {Diagram} from './Diagram.jsx'
 import {samples} from '../samples.js'
-import css from './style.css'
+import base from './style.css'
+import composed from './composition.css'
+const css=base+composed
 
 function Quote({item}){
   const [evidence,toggle]=useState(false)
@@ -15,7 +19,7 @@ function Quote({item}){
     {item.question&&<p>提问　{item.question}</p>}
     {item.explanation&&<div className="cb-reading"><p>{item.explanation.back}</p>
       {item.explanation.anchor&&<button type="button" aria-pressed={evidence} onClick={()=>toggle(!evidence)}>{evidence?'标回概念词':'定位判断用词 · '+item.explanation.anchor}</button>}
-      <p><strong>判断边界　</strong>{item.explanation.boundary}</p>
+      {item.explanation.boundary&&<p><strong>判断边界　</strong>{item.explanation.boundary}</p>}
       {item.explanation.prerequisite&&<details><summary>补一个前置概念</summary>{item.explanation.prerequisite}</details>}</div>}</div>
 }
 function Quiz({card}){
@@ -23,29 +27,35 @@ function Quiz({card}){
   return <div className="cb-quiz"><strong>想一想</strong><p>{card.question}</p>
     {!show?<button onClick={()=>set(true)}>查看答案</button>:<p className="cb-answer"><b>{card.answer}</b> {card.why}</p>}</div>
 }
-export function Card({card:c,sample=false}){
-  const [step,setStep]=useState(0)
-  const f=visualFrame(c,step)
-  return <article className="cb-card">
+function Figure({frame}){
+ const dynamic=['visibility','canvas'].includes(frame.scene)
+ return <figure className="cb-stage" data-scene={frame.scene}>
+  {frame.title&&<h3>{frame.title}</h3>}
+  {dynamic?<Composition frame={frame}/>:<Diagram frame={frame}/>}
+  {frame.caption&&<figcaption className="cb-caption">{frame.caption}</figcaption>}
+ </figure>
+}
+export function Card({card,sample=false,reading}){
+ const c=presentation(card,reading)
+ const item=reading||c.history?.[0]||c.original
+ const back=item?.explanation?.back||c.back
+ const isPassage=item?.mode==='原句'||(!item?.mode&&item?.sentence!==item?.focus)
+ return <article className="cb-card">
     <div className="cb-heading"><h2>{c.zh} <span lang="en">{c.en}</span></h2>{c.context&&<small>{c.context}</small>}</div>
     <p className="cb-brief">{c.brief}</p>
-    <div className="cb-stage">
-      <div className="cb-steps">{['生活里','科学里','回到原句'].map((t,i)=><button key={t} onClick={()=>setStep(i)} aria-pressed={i===step}><i>{i+1}</i>{t}</button>)}</div>
-      <div key={step} className="cb-in" aria-live="polite">
-        {f?<Diagram frame={f}/>:<div className="cb-paper"><Quote item={{...c.original,explanation:null}}/></div>}
-        <p className="cb-caption">{f?.caption||c.back}</p>
-      </div>
-      <div className="cb-nav"><button disabled={!step} onClick={()=>setStep(step-1)}>‹　上一格</button><small>{step+1} / 3</small>
-      <button className="cb-primary" onClick={()=>setStep((step+1)%3)}>{step===2?'再看一遍':'下一格　›'}</button></div>
-    </div>
+    {isPassage&&item&&<Quote item={item.explanation?item:{...item,explanation:{back}}}/>}
+    {!isPassage&&item?.mode==='问题'&&back&&back!==c.brief&&<div className="cb-reading"><p>{back}</p></div>}
+    {c.frames.map((f,i)=><Figure key={i} frame={f.title||['visibility','canvas'].includes(f.scene)?f:visualFrame(c,i)}/>)}
+    {c.partial&&<small>部分图形无法显示，已保留文字讲解。</small>}
+    {!isPassage&&item?.mode!=='问题'&&back&&back!==c.brief&&<div className="cb-reading"><p>{back}</p></div>}
     {!sample&&<details className="cb-history"><summary>原句与来源 · {c.history.length} 条</summary>{c.history.map((h,i)=><Quote key={i} item={h}/>)}</details>}
-    <div className="cb-notes"><div><strong>可以这样想</strong><p>{c.analogy}</p></div><div><strong>类比的局限</strong><p>{c.limit}</p></div></div>
-    <Quiz card={c}/>
+    {(c.analogy||c.limit)&&<div className="cb-notes">{c.analogy&&<div><strong>可以这样想</strong><p>{c.analogy}</p></div>}{c.limit&&<div><strong>类比的局限</strong><p>{c.limit}</p></div>}</div>}
+    {c.question&&c.answer&&<Quiz card={c}/>}
   </article>
 }
 
 export function Gallery(){
-  const [index,select]=useState(0)
+  const [index,select]=useState(()=>samples.findIndex(c=>c.id==='causal'))
   const c=samples[index]
   return <div className="cb cb-gallery"><style>{css}</style>
     <div className="cb-main">
@@ -99,10 +109,7 @@ function Saved({value,request}){
   return <><div className="cb-header"><small>{value.reused?'已找到旧卡':'已收进概念本'}</small>
     <button onClick={async()=>{try{set(await request({op:'list'}))}catch(e){warn(e.message)}}}>打开概念本</button></div>
     {error&&<p role="alert">{error}</p>}
-    {value.reading?.explanation&&<><strong>读回这句话</strong><Quote item={value.reading}/></>}
-    {!value.reading?.explanation&&value.reused&&value.card.history[0].sentence!==value.card.original.sentence&&<><Quote item={value.card.history[0]}/><small>沿用首次讲解。词义不同时，可返回输入并补充新语境。</small></>}
-    {value.reused&&value.reading?.explanation&&<small>下方沿用收藏的概念图，第三格已切换到这次的原句。</small>}
-    <Card card={value.reading?.explanation?{...value.card,original:value.reading,back:value.reading.explanation.back}:value.card}/>
+    <Card card={value.card} reading={value.reading}/>
     {['表位','蛋白质折叠','氨基酸残基'].includes(value.card.zh)&&<details><summary>拖动试试，沿链距离和空间距离一样吗？</summary><style>{entryStyle}</style><Fold/></details>}</>
 }
 export function Row({request,value}){

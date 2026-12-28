@@ -17,10 +17,11 @@ function setup(t){
   return {dir,db:notebook(dir,clock),reopen:()=>notebook(dir,clock),tomorrow:()=>d=new Date(2027,0,1,10)}
 }
 test('all teaching cards fit the schema and use exact source spans',()=>{
-  assert.equal(samples.length,12)
+  assert.ok(samples.length>=16)
   const illustrations=new Set()
   for(const s of samples){
     clean({...s,focus:s.original.focus},s.original.sentence)
+    if(s.frames[0].nodes||s.frames[0].items)continue
     const scene=visualFrame(s,0).scene
     assert.ok(!illustrations.has(scene),s.zh)
     illustrations.add(scene)
